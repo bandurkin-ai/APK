@@ -40,7 +40,6 @@ public partial class MainWindow : FluentWindow
     private bool _busy;
     private bool _forceClose;
     private bool _placed;
-    private double _heroFraction;
 
     public event Action<string>? BalanceChanged;
     public event Action<string, string>? LowBalance;
@@ -50,7 +49,6 @@ public partial class MainWindow : FluentWindow
         InitializeComponent();
         ApplyTheme(_settings.Theme);
         _timer.Tick += async (_, _) => await RefreshAsync();
-        HeroBarHost.SizeChanged += (_, _) => HeroBarFill.Width = HeroBarHost.ActualWidth * _heroFraction;
         PreviewKeyDown += OnKey;
         ShowEmptyState();
     }
@@ -308,12 +306,11 @@ public partial class MainWindow : FluentWindow
 
     private void SetHeroFraction(double f)
     {
-        _heroFraction = f;
-        var anim = new DoubleAnimation(HeroBarHost.ActualWidth * f, TimeSpan.FromMilliseconds(700))
+        var anim = new DoubleAnimation(Math.Clamp(f, 0, 1), TimeSpan.FromMilliseconds(700))
         {
             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
         };
-        HeroBarFill.BeginAnimation(WidthProperty, anim);
+        HeroBarScale.BeginAnimation(ScaleTransform.ScaleXProperty, anim);
     }
 
     /// <summary>Плавный «отсчёт» суммы от прошлого значения к новому.</summary>

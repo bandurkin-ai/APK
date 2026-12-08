@@ -88,7 +88,11 @@
                                        FontFamily="Segoe UI Variable Display, Segoe UI" Text="—" />
                             <Grid x:Name="HeroBarHost" Margin="0,12,0,0" Height="8">
                                 <Border CornerRadius="4" Background="#40FFFFFF" />
-                                <Border x:Name="HeroBarFill" CornerRadius="4" Background="White" HorizontalAlignment="Left" Width="0" />
+                                <Border x:Name="HeroBarFill" CornerRadius="4" Background="White" RenderTransformOrigin="0,0.5">
+                                    <Border.RenderTransform>
+                                        <ScaleTransform x:Name="HeroBarScale" ScaleX="0" />
+                                    </Border.RenderTransform>
+                                </Border>
                             </Grid>
                             <Grid Margin="0,8,0,0">
                                 <TextBlock x:Name="HeroLeft" Foreground="#D9FFFFFF" FontSize="12" Text="" />
@@ -261,11 +265,11 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel>
                                     <TextBlock Style="{StaticResource Caption}" Text="Сумма, $" />
-                                    <ui:NumberBox x:Name="TopUpBox" Margin="0,4,0,0" Minimum="0" MaxDecimalPlaces="2" SmallChange="5" LargeChange="50" PlaceholderText="например, 50" />
+                                    <ui:NumberBox x:Name="TopUpBox" Margin="0,4,0,0" Minimum="0" MaxDecimalPlaces="2" SmallChange="5" LargeChange="50" PlaceholderText="50" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="2">
                                     <TextBlock Style="{StaticResource Caption}" Text="Начиная с даты" />
-                                    <DatePicker x:Name="TopUpDatePicker" Margin="0,4,0,0" />
+                                    <DatePicker x:Name="TopUpDatePicker" Margin="0,4,0,0" SelectedDateFormat="Short" />
                                 </StackPanel>
                             </Grid>
                         </StackPanel>

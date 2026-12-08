@@ -22,6 +22,11 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        // Даты и числа в контролах — по-русски
+        var ru = System.Globalization.CultureInfo.GetCultureInfo("ru-RU");
+        System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = ru;
+        FrameworkElement.LanguageProperty.OverrideMetadata(typeof(FrameworkElement),
+            new FrameworkPropertyMetadata(System.Windows.Markup.XmlLanguage.GetLanguage("ru-RU")));
         DispatcherUnhandledException += (_, ex) =>
         {
             LogCrash(ex.Exception);
