@@ -41,7 +41,7 @@ class ReorderTest {
     fun handleDragMovesFirstCardToEnd() {
         var result: List<String>? = null
         setList { result = it }
-        val node = rule.onAllNodesWithContentDescription("Перетащить")[0]
+        val node = rule.onAllNodesWithContentDescription("Перетащить", useUnmergedTree = true)[0]
         node.performTouchInput { down(center) }
         repeat(40) {
             node.performTouchInput { moveBy(Offset(0f, 25f)) }
@@ -73,7 +73,7 @@ class ReorderTest {
     fun smallMoveKeepsOrder() {
         var result: List<String>? = null
         setList { result = it }
-        rule.onAllNodesWithContentDescription("Перетащить")[1].performTouchInput {
+        rule.onAllNodesWithContentDescription("Перетащить", useUnmergedTree = true)[1].performTouchInput {
             down(center)
             repeat(3) { moveBy(Offset(0f, 10f)) }
             up()
