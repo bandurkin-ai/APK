@@ -41,11 +41,13 @@ class ReorderTest {
     fun handleDragMovesFirstCardToEnd() {
         var result: List<String>? = null
         setList { result = it }
-        rule.onAllNodesWithContentDescription("Перетащить")[0].performTouchInput {
-            down(center)
-            repeat(40) { moveBy(Offset(0f, 25f)) }
-            up()
+        val node = rule.onAllNodesWithContentDescription("Перетащить")[0]
+        node.performTouchInput { down(center) }
+        repeat(40) {
+            node.performTouchInput { moveBy(Offset(0f, 25f)) }
+            rule.waitForIdle()
         }
+        node.performTouchInput { up() }
         rule.waitForIdle()
         assertEquals(listOf("b", "c", "a"), result)
     }
@@ -54,12 +56,15 @@ class ReorderTest {
     fun longPressDragMovesLastCardToTop() {
         var result: List<String>? = null
         setList { result = it }
-        rule.onNodeWithText("Gate C").performTouchInput {
-            down(center)
-            advanceEventTime(1000)
-            repeat(40) { moveBy(Offset(0f, -25f)) }
-            up()
+        val node = rule.onNodeWithText("Gate C")
+        node.performTouchInput { down(center) }
+        rule.mainClock.advanceTimeBy(1000)
+        node.performTouchInput { advanceEventTime(1000) }
+        repeat(40) {
+            node.performTouchInput { moveBy(Offset(0f, -25f)) }
+            rule.waitForIdle()
         }
+        node.performTouchInput { up() }
         rule.waitForIdle()
         assertEquals(listOf("c", "a", "b"), result)
     }
