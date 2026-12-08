@@ -366,7 +366,9 @@ fun SettingsSheet(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
+    var hangupGranted by remember { mutableStateOf(Caller.canHangup(context)) }
     val hangupPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        hangupGranted = ok
         if (ok) onChange { it.copy(autoHangup = true) }
     }
     var seconds by remember(settings.hangupSeconds) { mutableFloatStateOf(settings.hangupSeconds.toFloat()) }
@@ -397,6 +399,27 @@ fun SettingsSheet(
                         valueRange = 3f..15f,
                         colors = SliderDefaults.colors(thumbColor = Accent, activeTrackColor = Accent),
                     )
+                    if (!hangupGranted) {
+                        Spacer(Modifier.height(8.dp))
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(Danger.copy(alpha = 0.12f))
+                                .clickable { hangupPerm.launch(Manifest.permission.ANSWER_PHONE_CALLS) }
+                                .padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Icons.Rounded.Info, contentDescription = null, tint = Danger, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                "Нет разрешения класть трубку. Нажмите, чтобы разрешить",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextMain,
+                            )
+                        }
+                        Spacer(Modifier.height(8.dp))
+                    }
                     Text(
                         "Шлагбаум узнаёт номер по входящему вызову, брать трубку ему не нужно. Если не срабатывает — увеличьте время.",
                         style = MaterialTheme.typography.bodySmall,

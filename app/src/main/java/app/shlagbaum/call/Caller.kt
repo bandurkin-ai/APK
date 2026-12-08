@@ -53,6 +53,14 @@ object Caller {
         val sim = if (slot >= 0) sims(app).firstOrNull { it.slot == slot } else null
         val handle = sim?.handle
 
+        // Сервис автосброса запускаем до звонка, пока приложение ещё на экране:
+        // из фона Android может не разрешить foreground-сервис.
+        pendingHangup?.let(handler::removeCallbacks)
+        pendingHangup = null
+        val wantHangup = s.autoHangup && canHangup(app)
+        val delayMs = s.hangupSeconds * 1000L
+        val serviceStarted = wantHangup && HangupService.start(context, delayMs, gate.name)
+
         val placed = (sim == null || handle != null) && try {
             val telecom = app.getSystemService(TelecomManager::class.java)
             val extras = Bundle()
@@ -70,13 +78,15 @@ object Caller {
             } catch (e2: Exception) {
                 false
             }
-        if (!placed) return false
-
-        pendingHangup?.let(handler::removeCallbacks)
-        if (s.autoHangup && canHangup(app)) {
+        if (!placed) {
+            if (serviceStarted) app.stopService(Intent(app, HangupService::class.java))
+            return false
+        }
+        if (wantHangup && !serviceStarted) {
+            // Запасной путь: обычный таймер (может не сработать, если систему «заморозит» приложение).
             val r = Runnable { endCall(app) }
             pendingHangup = r
-            handler.postDelayed(r, s.hangupSeconds * 1000L)
+            handler.postDelayed(r, delayMs)
         }
         return true
     }
@@ -90,12 +100,17 @@ object Caller {
         ).forEach { intent.putExtra(it, slot) }
     }
 
-    @SuppressLint("MissingPermission")
-    @Suppress("DEPRECATION")
     private fun endCall(c: Context) {
         pendingHangup = null
-        if (!canHangup(c)) return
-        runCatching { c.getSystemService(TelecomManager::class.java).endCall() }
+        endCallNow(c)
+    }
+
+    /** Завершает текущий вызов. Нужно разрешение ANSWER_PHONE_CALLS (Android 9+). */
+    @SuppressLint("MissingPermission")
+    @Suppress("DEPRECATION")
+    fun endCallNow(c: Context): Boolean {
+        if (!canHangup(c)) return false
+        return runCatching { c.getSystemService(TelecomManager::class.java).endCall() }.getOrDefault(false)
     }
 
     /** Активные SIM-карты, по порядку слотов. Пусто — нет разрешения или SIM не найдены. */

@@ -11,6 +11,8 @@
     <!-- Выбор SIM-карты (необязательно) -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Короткий сервис на время звонка, чтобы автосброс срабатывал в фоне -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
 
     <application
         android:allowBackup="true"
@@ -46,6 +48,11 @@
             android:noHistory="true"
             android:taskAffinity=""
             android:theme="@style/Theme.Shlagbaum.Transparent" />
+
+        <service
+            android:name=".call.HangupService"
+            android:exported="false"
+            android:foregroundServiceType="shortService" />
 
         <receiver
             android:name=".widget.GatesWidgetReceiver"
