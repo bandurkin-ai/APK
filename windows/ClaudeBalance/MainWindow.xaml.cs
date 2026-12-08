@@ -455,7 +455,10 @@ public partial class MainWindow : FluentWindow
 
     private void ApplyTheme(ThemeMode mode)
     {
-        SystemThemeWatcher.UnWatch(this);
+        if (IsLoaded)
+        {
+            try { SystemThemeWatcher.UnWatch(this); } catch (InvalidOperationException) { /* не отслеживалось */ }
+        }
         var theme = mode switch
         {
             ThemeMode.Dark => ApplicationTheme.Dark,
@@ -465,7 +468,7 @@ public partial class MainWindow : FluentWindow
         ApplicationThemeManager.Apply(theme, WindowBackdropType.Mica, true);
         if (mode == ThemeMode.System)
         {
-            if (IsLoaded) SystemThemeWatcher.Watch(this, WindowBackdropType.Mica, true);
+            if (IsLoaded) { try { SystemThemeWatcher.Watch(this, WindowBackdropType.Mica, true); } catch (InvalidOperationException) { } }
             else Loaded += WatchOnce;
         }
         Chart.InvalidateVisual();
