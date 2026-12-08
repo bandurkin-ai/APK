@@ -71,26 +71,7 @@ fun MainScreen(vm: MainViewModel) {
     val pendingImport by vm.pendingImport.collectAsStateWithLifecycle()
     val open by vm.open.collectAsStateWithLifecycle()
     val savedGates = gatesOrNull.orEmpty()
-    // Локальный порядок: меняется во время перетаскивания, сохраняется при отпускании.
-    var gates by remember { mutableStateOf(savedGates) }
-    val listState = rememberLazyListState()
-    val reorder = remember {
-        ReorderState(
-            listState = listState,
-            canMoveTo = { key -> gates.any { it.id == key } },
-            onMove = { from, to ->
-                val list = gates.toMutableList()
-                val i = list.indexOfFirst { it.id == from }
-                val j = list.indexOfFirst { it.id == to }
-                if (i >= 0 && j >= 0) {
-                    list.add(j, list.removeAt(i))
-                    gates = list
-                }
-            },
-            onDrop = { vm.reorder(gates.map { it.id }) },
-        )
-    }
-    LaunchedEffect(savedGates) { if (reorder.draggingKey == null) gates = savedGates }
+    val gates = savedGates
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -206,45 +187,35 @@ fun MainScreen(vm: MainViewModel) {
                 }
             },
         ) { pad ->
-            LazyColumn(
-                state = listState,
+            GateList(
+                gates = gates,
                 contentPadding = PaddingValues(
                     start = 20.dp,
                     end = 20.dp,
                     top = pad.calculateTopPadding() + 12.dp,
                     bottom = pad.calculateBottomPadding() + 110.dp,
                 ),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                item(key = "header") { Header(onSettings = { showSettings = true }) }
-                if (gatesOrNull != null && savedGates.isEmpty()) {
-                    item(key = "empty") { EmptyState(onManual = ::newGate, onScan = ::scanQr, onPaste = ::pasteLink) }
-                }
-                items(gates, key = { it.id }) { gate ->
-                    val dragging = reorder.draggingKey == gate.id
-                    GateCard(
-                        gate = gate,
-                        canPin = canPin,
-                        onOpen = { openGate(gate) },
-                        onEdit = { editing = gate; editingIsNew = false },
-                        onShare = { sharing = listOf(gate) },
-                        onPin = { if (!Shortcuts.pin(context, gate)) message("Лаунчер не поддерживает ярлыки") },
-                        onDelete = { deleteGate(gate) },
-                        dragging = dragging,
-                        dragHandle = Modifier.reorderHandle(reorder, gate.id),
-                        modifier = if (dragging) {
-                            Modifier.zIndex(1f).graphicsLayer { translationY = reorder.offset }
-                        } else {
-                            Modifier.animateItem()
-                        },
-                    )
-                }
-                if (gates.isNotEmpty()) {
-                    item(key = "tip") {
-                        TipCard("Порядок меняется перетаскиванием за ⋮⋮ справа. А виджет «Шлагбаумы» на рабочем столе открывает, не заходя в приложение.")
+                canPin = canPin,
+                onOpen = ::openGate,
+                onEdit = { editing = it; editingIsNew = false },
+                onShare = { sharing = listOf(it) },
+                onPin = { if (!Shortcuts.pin(context, it)) message("Лаунчер не поддерживает ярлыки") },
+                onDelete = ::deleteGate,
+                onReorder = { vm.reorder(it) },
+                header = {
+                    item(key = "header") { Header(onSettings = { showSettings = true }) }
+                    if (gatesOrNull != null && savedGates.isEmpty()) {
+                        item(key = "empty") { EmptyState(onManual = ::newGate, onScan = ::scanQr, onPaste = ::pasteLink) }
                     }
-                }
-            }
+                },
+                footer = {
+                    if (gates.isNotEmpty()) {
+                        item(key = "tip") {
+                            TipCard("Чтобы поменять порядок, зажмите карточку и перетащите. Виджет «Шлагбаумы» на рабочем столе открывает, не заходя в приложение.")
+                        }
+                    }
+                },
+            )
         }
 
         AnimatedVisibility(visible = open != null, enter = fadeIn(), exit = fadeOut()) {

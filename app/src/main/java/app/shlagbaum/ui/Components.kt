@@ -179,7 +179,6 @@ fun GateCard(
                     interactionSource = interaction,
                     indication = ripple(color = color),
                     onClickLabel = "Открыть",
-                    onLongClick = { menu = true },
                     onClick = onOpen,
                 ),
             trailing = {
