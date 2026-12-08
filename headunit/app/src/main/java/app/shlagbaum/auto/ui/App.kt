@@ -70,7 +70,11 @@ fun App(vm: MainViewModel) {
         if (viaAndroid && !Dialer.hasPermissions(context) && (!asked || force != null)) {
             asked = true
             pending = gate to force
-            permissionLauncher.launch(Dialer.runtimePermissions)
+            // На некоторых штатных магнитолах окна разрешений нет вовсе — тогда звоним тем, что доступно.
+            if (runCatching { permissionLauncher.launch(Dialer.runtimePermissions) }.isFailure) {
+                pending = null
+                vm.open(gate, force)
+            }
         } else {
             vm.open(gate, force)
         }
@@ -124,7 +128,11 @@ fun App(vm: MainViewModel) {
                     testGate = list?.firstOrNull(),
                     hasPermissions = granted,
                     onTest = { m -> list?.firstOrNull()?.let { open(it, m) } },
-                    onGrant = { permissionLauncher.launch(Dialer.runtimePermissions) },
+                    onGrant = {
+                        if (runCatching { permissionLauncher.launch(Dialer.runtimePermissions) }.isFailure) {
+                            vm.say("На этой магнитоле нет окна разрешений")
+                        }
+                    },
                     onBack = { screen = Screen.Settings },
                 )
             }

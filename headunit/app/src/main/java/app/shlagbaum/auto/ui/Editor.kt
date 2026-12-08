@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -103,12 +104,10 @@ fun EditorScreen(
                     }
                 }
                 Label("Цвет")
-                (0 until GateIconKeys.COLORS).chunked(4).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        row.forEach { i ->
-                            Pressable({ color = i }, Modifier.size(76.dp), corner = 38.dp, container = gateColor(i)) {
-                                if (i == color) Icon(Icons.Rounded.Check, contentDescription = null, tint = Bg0, modifier = Modifier.size(44.dp))
-                            }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    repeat(GateIconKeys.COLORS) { i ->
+                        Pressable({ color = i }, Modifier.weight(1f).aspectRatio(1f), corner = 100.dp, container = gateColor(i)) {
+                            if (i == color) Icon(Icons.Rounded.Check, contentDescription = null, tint = Bg0, modifier = Modifier.size(32.dp))
                         }
                     }
                 }

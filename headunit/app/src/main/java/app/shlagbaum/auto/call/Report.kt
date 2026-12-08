@@ -6,13 +6,13 @@ import app.shlagbaum.auto.BuildConfig
 
 /** Текстовый отчёт о магнитоле: показывается на экране проверки и в QR-коде. */
 object Report {
-    private val KEYWORDS = listOf("bt", "bluetooth", "syu", "microntek", "mtc", "hct", "fyt", "phone", "dialer", "telecom", "com.ts.", "zx")
+    private val KEYWORDS = listOf("bt", "bluetooth", "syu", "microntek", "mtc", "hct", "fyt", "phone", "dialer", "telecom", "com.ts.", "zx", "desay", "dsv")
 
     fun interestingPackages(c: Context): List<String> = runCatching {
         c.packageManager.getInstalledPackages(0).map { it.packageName }
             .filter { name -> KEYWORDS.any { it in name.lowercase() } }
             .sorted()
-            .take(24)
+            .take(40)
     }.getOrDefault(emptyList())
 
     fun build(probe: Probe, packages: List<String>, permissions: Boolean): String = buildString {

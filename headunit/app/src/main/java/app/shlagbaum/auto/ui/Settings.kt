@@ -56,8 +56,8 @@ fun SettingsScreen(
                 }
                 Card(Modifier.weight(1f)) {
                     Column(Modifier.weight(1f)) {
-                        Title("Сбросить через")
-                        Hint("Обычно хватает 6–10 секунд")
+                        Title("Задержка")
+                        Hint("Через сколько секунд класть трубку")
                     }
                     SquareButton(
                         Icons.Rounded.Remove, "Меньше",
