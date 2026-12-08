@@ -56,7 +56,7 @@ import java.io.File
 /** Скриншоты для описания приложения. Пишутся в app/build/screenshots. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w360dp-h780dp-xxhdpi")
+@Config(sdk = [35], qualifiers = "w360dp-h780dp-xxhdpi")
 class ScreenshotTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 

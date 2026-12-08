@@ -17,7 +17,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], qualifiers = "w400dp-h900dp-xhdpi")
+@Config(sdk = [35], qualifiers = "w400dp-h900dp-xhdpi")
 class ReorderTest {
     @get:Rule val rule = createComposeRule()
 
