@@ -51,6 +51,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         onDeleted(index)
     }
 
+    fun reorder(ids: List<String>) = viewModelScope.launch { repo.reorder(ids) }
+
     fun restore(gate: Gate, index: Int) = viewModelScope.launch { repo.insertAt(gate, index) }
 
     fun updateSettings(transform: (AppSettings) -> AppSettings) = viewModelScope.launch { repo.updateSettings(transform) }

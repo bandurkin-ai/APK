@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddToHomeScreen
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.DragIndicator
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.MoreVert
@@ -93,6 +94,7 @@ fun GateCardBody(
     icon: String,
     colorIndex: Int,
     modifier: Modifier = Modifier,
+    sim: Int = -1,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val color = gateColor(colorIndex)
@@ -125,7 +127,7 @@ fun GateCardBody(
             Text(name, style = MaterialTheme.typography.titleLarge, color = TextMain, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(2.dp))
             Text(
-                if (phone.isBlank()) "Номер не указан" else Phone.format(phone),
+                (if (phone.isBlank()) "Номер не указан" else Phone.format(phone)) + (if (sim >= 0) "  ·  SIM ${sim + 1}" else ""),
                 style = MaterialTheme.typography.bodyMedium,
                 color = TextMuted,
                 maxLines = 1,
@@ -146,19 +148,31 @@ fun GateCard(
     onPin: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
+    dragging: Boolean = false,
+    dragHandle: Modifier = Modifier,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.965f else 1f, label = "press")
+    val scale by animateFloatAsState(if (dragging) 1.03f else if (pressed) 0.965f else 1f, label = "press")
+    val lift by animateFloatAsState(if (dragging) 16f else 0f, label = "lift")
     var menu by remember { mutableStateOf(false) }
     val color = gateColor(gate.color)
 
-    Box(modifier.graphicsLayer { scaleX = scale; scaleY = scale }) {
+    Box(
+        modifier.graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+            shadowElevation = lift
+            shape = CardShape
+            clip = false
+        },
+    ) {
         GateCardBody(
             name = gate.name,
             phone = gate.phone,
             icon = gate.icon,
             colorIndex = gate.color,
+            sim = gate.sim,
             modifier = Modifier
                 .clip(CardShape)
                 .combinedClickable(
@@ -169,6 +183,12 @@ fun GateCard(
                     onClick = onOpen,
                 ),
             trailing = {
+                Icon(
+                    Icons.Rounded.DragIndicator,
+                    contentDescription = "Перетащить",
+                    tint = if (dragging) TextMain else TextMuted.copy(alpha = 0.6f),
+                    modifier = dragHandle.size(40.dp).padding(8.dp),
+                )
                 Box {
                     IconButton(onClick = { menu = true }) {
                         Icon(Icons.Rounded.MoreVert, contentDescription = "Действия", tint = TextMuted)

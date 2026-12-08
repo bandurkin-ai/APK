@@ -51,6 +51,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -180,6 +181,7 @@ fun EditGateSheet(
     var phone by rememberSaveable { mutableStateOf(initial.phone) }
     var icon by rememberSaveable { mutableStateOf(initial.icon) }
     var color by rememberSaveable { mutableIntStateOf(initial.color) }
+    var sim by rememberSaveable { mutableIntStateOf(initial.sim) }
     var tried by remember { mutableStateOf(false) }
     val nameErr = tried && name.isBlank()
     val phoneErr = tried && !Phone.isValid(phone)
@@ -192,7 +194,7 @@ fun EditGateSheet(
 
     Sheet(onDismiss) {
         SheetTitle(if (isNew) "Новый шлагбаум" else "Шлагбаум")
-        GateCardBody(name.ifBlank { "Название" }, Phone.normalize(phone), icon, color)
+        GateCardBody(name.ifBlank { "Название" }, Phone.normalize(phone), icon, color, sim = sim)
         Spacer(Modifier.height(20.dp))
         OutlinedTextField(
             value = name,
@@ -258,12 +260,16 @@ fun EditGateSheet(
                 }
             }
         }
+        Spacer(Modifier.height(18.dp))
+        Text("SIM-карта для звонка", style = MaterialTheme.typography.titleSmall, color = TextMuted)
+        Spacer(Modifier.height(10.dp))
+        SimPicker(selected = sim, noneLabel = "По умолчанию") { sim = it }
         Spacer(Modifier.height(28.dp))
         Button(
             onClick = {
                 tried = true
                 if (name.isNotBlank() && Phone.isValid(phone)) {
-                    onSave(initial.copy(name = name.trim(), phone = Phone.normalize(phone), icon = icon, color = color))
+                    onSave(initial.copy(name = name.trim(), phone = Phone.normalize(phone), icon = icon, color = color, sim = sim))
                 }
             },
             modifier = Modifier.fillMaxWidth().height(58.dp),
@@ -339,14 +345,8 @@ fun SettingsSheet(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
-    var sims by remember { mutableStateOf(Caller.simOptions(context)) }
-    var simGranted by remember { mutableStateOf(Caller.canReadSims(context)) }
     val hangupPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) onChange { it.copy(autoHangup = true) }
-    }
-    val simPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        simGranted = ok
-        if (ok) sims = Caller.simOptions(context)
     }
     var seconds by remember(settings.hangupSeconds) { mutableFloatStateOf(settings.hangupSeconds.toFloat()) }
     val version = remember {
@@ -388,18 +388,9 @@ fun SettingsSheet(
         Spacer(Modifier.height(12.dp))
 
         SettingsCard {
-            IconTitle(Icons.Rounded.SimCard, "SIM-карта для звонков", "Если у шлагбаума записан номер только одной SIM")
+            IconTitle(Icons.Rounded.SimCard, "SIM-карта по умолчанию", "Для шлагбаумов, где SIM не выбрана отдельно")
             Spacer(Modifier.height(10.dp))
-            if (!simGranted) {
-                TextButton(onClick = { simPerm.launch(Manifest.permission.READ_PHONE_STATE) }) { Text("Выбрать SIM-карту") }
-            } else {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SimChip("Как в системе", settings.simAccountId == null) { onChange { it.copy(simAccountId = null) } }
-                    sims.forEach { sim ->
-                        SimChip(sim.label, settings.simAccountId == sim.id) { onChange { it.copy(simAccountId = sim.id) } }
-                    }
-                }
-            }
+            SimPicker(selected = settings.defaultSim, noneLabel = "Как в системе") { slot -> onChange { it.copy(defaultSim = slot) } }
         }
         Spacer(Modifier.height(12.dp))
 
@@ -467,6 +458,40 @@ private fun SwitchRow(
             onCheckedChange = onChange,
             colors = SwitchDefaults.colors(checkedTrackColor = Accent, checkedThumbColor = Color.White),
         )
+    }
+}
+
+/** Выбор SIM: сам запрашивает разрешение и показывает реальные SIM телефона. */
+@Composable
+fun SimPicker(selected: Int, noneLabel: String, onSelect: (Int) -> Unit) {
+    val context = LocalContext.current
+    var granted by remember { mutableStateOf(Caller.canReadSims(context)) }
+    var sims by remember { mutableStateOf(Caller.sims(context)) }
+    val perm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        granted = ok
+        if (ok) sims = Caller.sims(context)
+    }
+    when {
+        !granted -> FilledTonalButton(
+            onClick = { perm.launch(Manifest.permission.READ_PHONE_STATE) },
+            shape = RoundedCornerShape(14.dp),
+            colors = ButtonDefaults.filledTonalButtonColors(containerColor = Surface2, contentColor = TextMain),
+        ) {
+            Icon(Icons.Rounded.SimCard, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("Показать SIM-карты")
+        }
+        sims.isEmpty() -> Text("SIM-карты не найдены", style = MaterialTheme.typography.bodySmall, color = TextMuted)
+        else -> {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SimChip(noneLabel, selected < 0) { onSelect(-1) }
+                sims.forEach { sim -> SimChip(sim.label, selected == sim.slot) { onSelect(sim.slot) } }
+            }
+            if (sims.size == 1) {
+                Spacer(Modifier.height(6.dp))
+                Text("В телефоне одна SIM-карта", style = MaterialTheme.typography.bodySmall, color = TextMuted)
+            }
+        }
     }
 }
 

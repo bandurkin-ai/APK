@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -29,6 +30,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,6 +41,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -66,7 +70,27 @@ fun MainScreen(vm: MainViewModel) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val pendingImport by vm.pendingImport.collectAsStateWithLifecycle()
     val open by vm.open.collectAsStateWithLifecycle()
-    val gates = gatesOrNull.orEmpty()
+    val savedGates = gatesOrNull.orEmpty()
+    // Локальный порядок: меняется во время перетаскивания, сохраняется при отпускании.
+    var gates by remember { mutableStateOf(savedGates) }
+    val listState = rememberLazyListState()
+    val reorder = remember {
+        ReorderState(
+            listState = listState,
+            canMoveTo = { key -> gates.any { it.id == key } },
+            onMove = { from, to ->
+                val list = gates.toMutableList()
+                val i = list.indexOfFirst { it.id == from }
+                val j = list.indexOfFirst { it.id == to }
+                if (i >= 0 && j >= 0) {
+                    list.add(j, list.removeAt(i))
+                    gates = list
+                }
+            },
+            onDrop = { vm.reorder(gates.map { it.id }) },
+        )
+    }
+    LaunchedEffect(savedGates) { if (reorder.draggingKey == null) gates = savedGates }
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -107,7 +131,7 @@ fun MainScreen(vm: MainViewModel) {
     }
 
     fun openGate(gate: Gate) {
-        val missing = Caller.requiredPermissions(settings).filter {
+        val missing = Caller.requiredPermissions(settings, gate).filter {
             ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED
         }
         if (missing.isEmpty()) placeCall(gate) else {
@@ -183,6 +207,7 @@ fun MainScreen(vm: MainViewModel) {
             },
         ) { pad ->
             LazyColumn(
+                state = listState,
                 contentPadding = PaddingValues(
                     start = 20.dp,
                     end = 20.dp,
@@ -192,10 +217,11 @@ fun MainScreen(vm: MainViewModel) {
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 item(key = "header") { Header(onSettings = { showSettings = true }) }
-                if (gatesOrNull != null && gates.isEmpty()) {
+                if (gatesOrNull != null && savedGates.isEmpty()) {
                     item(key = "empty") { EmptyState(onManual = ::newGate, onScan = ::scanQr, onPaste = ::pasteLink) }
                 }
                 items(gates, key = { it.id }) { gate ->
+                    val dragging = reorder.draggingKey == gate.id
                     GateCard(
                         gate = gate,
                         canPin = canPin,
@@ -204,12 +230,18 @@ fun MainScreen(vm: MainViewModel) {
                         onShare = { sharing = listOf(gate) },
                         onPin = { if (!Shortcuts.pin(context, gate)) message("Лаунчер не поддерживает ярлыки") },
                         onDelete = { deleteGate(gate) },
-                        modifier = Modifier.animateItem(),
+                        dragging = dragging,
+                        dragHandle = Modifier.reorderHandle(reorder, gate.id),
+                        modifier = if (dragging) {
+                            Modifier.zIndex(1f).graphicsLayer { translationY = reorder.offset }
+                        } else {
+                            Modifier.animateItem()
+                        },
                     )
                 }
                 if (gates.isNotEmpty()) {
                     item(key = "tip") {
-                        TipCard("Добавьте виджет «Шлагбаумы» на рабочий стол — открывать можно, не заходя в приложение.")
+                        TipCard("Порядок меняется перетаскиванием за ⋮⋮ справа. А виджет «Шлагбаумы» на рабочем столе открывает, не заходя в приложение.")
                     }
                 }
             }

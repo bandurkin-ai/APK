@@ -26,7 +26,7 @@ class GateRepository private constructor(private val context: Context) {
         val GATES = stringPreferencesKey("gates")
         val AUTO_HANGUP = booleanPreferencesKey("auto_hangup")
         val HANGUP_SEC = intPreferencesKey("hangup_sec")
-        val SIM = stringPreferencesKey("sim_account")
+        val DEFAULT_SIM = intPreferencesKey("default_sim")
         val HAPTICS = booleanPreferencesKey("haptics")
     }
 
@@ -36,7 +36,7 @@ class GateRepository private constructor(private val context: Context) {
         AppSettings(
             autoHangup = p[Keys.AUTO_HANGUP] ?: true,
             hangupSeconds = p[Keys.HANGUP_SEC] ?: 8,
-            simAccountId = p[Keys.SIM],
+            defaultSim = p[Keys.DEFAULT_SIM] ?: -1,
             haptics = p[Keys.HAPTICS] ?: true,
         )
     }
@@ -55,6 +55,13 @@ class GateRepository private constructor(private val context: Context) {
 
     suspend fun delete(id: String) = editGates { list -> list.filterNot { it.id == id } }
 
+    /** Новый порядок карточек (по id). */
+    suspend fun reorder(ids: List<String>) = editGates { list ->
+        val byId = list.associateBy { it.id }
+        val ordered = ids.mapNotNull { byId[it] }
+        ordered + list.filter { it.id !in ids }
+    }
+
     suspend fun addAll(newGates: List<Gate>) = editGates { it + newGates }
 
     private suspend fun editGates(transform: (List<Gate>) -> List<Gate>) {
@@ -72,7 +79,7 @@ class GateRepository private constructor(private val context: Context) {
         context.dataStore.edit { p ->
             p[Keys.AUTO_HANGUP] = s.autoHangup
             p[Keys.HANGUP_SEC] = s.hangupSeconds
-            if (s.simAccountId == null) p.remove(Keys.SIM) else p[Keys.SIM] = s.simAccountId
+            p[Keys.DEFAULT_SIM] = s.defaultSim
             p[Keys.HAPTICS] = s.haptics
         }
     }

@@ -10,6 +10,8 @@ data class Gate(
     val phone: String,
     val icon: String = "barrier",
     val color: Int = 0,
+    /** Слот SIM для звонка: -1 — как в настройках, 0 — SIM 1, 1 — SIM 2. */
+    val sim: Int = -1,
 )
 
 /** Компактная форма для QR-кода и ссылки. */
@@ -24,7 +26,8 @@ data class SharedGate(
 data class AppSettings(
     val autoHangup: Boolean = true,
     val hangupSeconds: Int = 8,
-    val simAccountId: String? = null,
+    /** SIM по умолчанию: -1 — как в системе, 0 — SIM 1, 1 — SIM 2. */
+    val defaultSim: Int = -1,
     val haptics: Boolean = true,
 )
 
