@@ -22,6 +22,12 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        DispatcherUnhandledException += (_, ex) =>
+        {
+            LogCrash(ex.Exception);
+            ex.Handled = true;
+        };
+        AppDomain.CurrentDomain.UnhandledException += (_, ex) => LogCrash(ex.ExceptionObject as Exception);
         Demo = e.Args.Any(a => a.Equals("--demo", StringComparison.OrdinalIgnoreCase));
 
         _mutex = new Mutex(true, MutexName, out var isFirst);
@@ -106,6 +112,19 @@ public partial class App : Application
         _window.Topmost = true;
         _window.Topmost = false;
         _window.Focus();
+    }
+
+    public static readonly string CrashLog = System.IO.Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ClaudeBalance", "crash.log");
+
+    private static void LogCrash(Exception? ex)
+    {
+        try
+        {
+            System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(CrashLog)!);
+            System.IO.File.AppendAllText(CrashLog, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {ex}\n\n");
+        }
+        catch { }
     }
 
     public void ExitApp()
