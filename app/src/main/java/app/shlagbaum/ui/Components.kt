@@ -65,6 +65,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.shlagbaum.data.Gate
 import app.shlagbaum.data.Phone
 
@@ -110,21 +111,21 @@ fun GateCardBody(
                 ),
             )
             .border(1.dp, color.copy(alpha = 0.30f), CardShape)
-            .padding(start = 18.dp, top = 20.dp, bottom = 20.dp, end = 8.dp),
+            .padding(start = 16.dp, top = 18.dp, bottom = 18.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             Modifier
-                .size(62.dp)
+                .size(54.dp)
                 .clip(CircleShape)
                 .background(Brush.linearGradient(listOf(lerp(color, Color.White, 0.15f), lerp(color, Color.Black, 0.30f)))),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(GateIcons.painter(icon), contentDescription = null, tint = Color.White, modifier = Modifier.size(32.dp))
+            Icon(GateIcons.painter(icon), contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
         }
-        Spacer(Modifier.width(16.dp))
+        Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(name, style = MaterialTheme.typography.titleLarge, color = TextMain, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(name, style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 24.sp), color = TextMain, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(2.dp))
             Text(
                 (if (phone.isBlank()) "Номер не указан" else Phone.format(phone)) + (if (sim >= 0) "  ·  SIM ${sim + 1}" else ""),
@@ -185,7 +186,7 @@ fun GateCard(
                     Icons.Rounded.DragIndicator,
                     contentDescription = "Перетащить",
                     tint = if (dragging) TextMain else TextMuted.copy(alpha = 0.6f),
-                    modifier = Modifier.size(40.dp).padding(8.dp),
+                    modifier = Modifier.size(width = 28.dp, height = 40.dp).padding(vertical = 8.dp),
                 )
                 Box {
                     IconButton(onClick = { menu = true }) {

@@ -41,6 +41,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.shlagbaum.OpenPhase
@@ -113,7 +114,8 @@ fun OpenOverlay(state: OpenState, fallbackMs: Long, onDone: () -> Unit, onClose:
                     raise = raise,
                     lamp = if (done) Accent else Amber,
                     lampGlow = if (done) 1f else blink,
-                    modifier = Modifier.size(260.dp, 220.dp),
+                    // Поднятый шлагбаум смещаем, чтобы стойка оказалась по центру.
+                    modifier = Modifier.size(260.dp, 220.dp).graphicsLayer { translationX = 88.dp.toPx() * raise.coerceIn(0f, 1.2f) },
                 )
             }
             Spacer(Modifier.height(8.dp))

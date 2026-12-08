@@ -395,7 +395,6 @@ fun SettingsSheet(
                         onValueChange = { seconds = it },
                         onValueChangeFinished = { onChange { s -> s.copy(hangupSeconds = seconds.roundToInt()) } },
                         valueRange = 3f..15f,
-                        steps = 11,
                         colors = SliderDefaults.colors(thumbColor = Accent, activeTrackColor = Accent),
                     )
                     Text(

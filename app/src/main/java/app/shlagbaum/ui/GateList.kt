@@ -67,8 +67,8 @@ fun GateList(
         header()
         items(shown, key = { it.id }) { gate ->
             val dragging = reorder.draggingKey == gate.id
-            // Ручка ⋮⋮ стоит перед кнопкой меню (48dp) и отступом (8dp) справа.
-            val gesture = remember(gate.id) { Modifier.reorderDrag(reorder, gate.id, 52f..100f) }
+            // Ручка ⋮⋮ (28dp) стоит перед кнопкой меню (48dp) и отступом (4dp) справа; зону берём с запасом.
+            val gesture = remember(gate.id) { Modifier.reorderDrag(reorder, gate.id, 50f..92f) }
             GateCard(
                 gate = gate,
                 canPin = canPin,
