@@ -114,21 +114,36 @@ fun GateCardBody(
             .padding(start = 16.dp, top = 18.dp, bottom = 18.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier
-                .size(54.dp)
-                .clip(CircleShape)
-                .background(Brush.linearGradient(listOf(lerp(color, Color.White, 0.15f), lerp(color, Color.Black, 0.30f)))),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(GateIcons.painter(icon), contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
+        Box(Modifier.size(58.dp)) {
+            Box(
+                Modifier
+                    .size(54.dp)
+                    .clip(CircleShape)
+                    .background(Brush.linearGradient(listOf(lerp(color, Color.White, 0.15f), lerp(color, Color.Black, 0.30f)))),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(GateIcons.painter(icon), contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
+            }
+            if (sim >= 0) {
+                Text(
+                    "SIM ${sim + 1}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TextMain,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Surface2)
+                        .border(1.dp, color.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
+                        .padding(horizontal = 5.dp, vertical = 1.dp),
+                )
+            }
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(name, style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 24.sp), color = TextMain, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(2.dp))
             Text(
-                (if (phone.isBlank()) "Номер не указан" else Phone.format(phone)) + (if (sim >= 0) "  ·  SIM ${sim + 1}" else ""),
+                (if (phone.isBlank()) "Номер не указан" else Phone.format(phone)),
                 style = MaterialTheme.typography.bodyMedium,
                 color = TextMuted,
                 maxLines = 1,
