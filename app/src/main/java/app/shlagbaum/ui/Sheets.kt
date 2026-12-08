@@ -71,6 +71,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -89,6 +90,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.shlagbaum.R
 import app.shlagbaum.call.Caller
+import app.shlagbaum.call.SimOption
 import app.shlagbaum.data.AppSettings
 import app.shlagbaum.data.Gate
 import app.shlagbaum.data.Phone
@@ -99,8 +101,27 @@ import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import kotlin.math.roundToInt
 
+/** true — шторки рисуются прямо в разметке (для скриншотов). */
+val LocalInlineSheets = staticCompositionLocalOf { false }
+
+/** Подставные SIM-карты для скриншотов. */
+val LocalPreviewSims = staticCompositionLocalOf<List<SimOption>?> { null }
+
 @Composable
 private fun Sheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    if (LocalInlineSheets.current) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                .background(Surface1),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(Modifier.padding(vertical = 14.dp).size(width = 36.dp, height = 4.dp).clip(CircleShape).background(TextMuted.copy(alpha = 0.5f)))
+            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp), content = content)
+        }
+        return
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -465,8 +486,9 @@ private fun SwitchRow(
 @Composable
 fun SimPicker(selected: Int, noneLabel: String, onSelect: (Int) -> Unit) {
     val context = LocalContext.current
-    var granted by remember { mutableStateOf(Caller.canReadSims(context)) }
-    var sims by remember { mutableStateOf(Caller.sims(context)) }
+    val preview = LocalPreviewSims.current
+    var granted by remember { mutableStateOf(preview != null || Caller.canReadSims(context)) }
+    var sims by remember { mutableStateOf(preview ?: Caller.sims(context)) }
     val perm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         granted = ok
         if (ok) sims = Caller.sims(context)

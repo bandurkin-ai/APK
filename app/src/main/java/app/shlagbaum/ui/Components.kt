@@ -149,7 +149,6 @@ fun GateCard(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
     dragging: Boolean = false,
-    dragHandle: Modifier = Modifier,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -186,7 +185,7 @@ fun GateCard(
                     Icons.Rounded.DragIndicator,
                     contentDescription = "Перетащить",
                     tint = if (dragging) TextMain else TextMuted.copy(alpha = 0.6f),
-                    modifier = dragHandle.size(40.dp).padding(8.dp),
+                    modifier = Modifier.size(40.dp).padding(8.dp),
                 )
                 Box {
                     IconButton(onClick = { menu = true }) {

@@ -67,8 +67,8 @@ fun GateList(
         header()
         items(shown, key = { it.id }) { gate ->
             val dragging = reorder.draggingKey == gate.id
-            val handle = remember(gate.id) { Modifier.reorderHandle(reorder, gate.id) }
-            val longPress = remember(gate.id) { Modifier.reorderLongPress(reorder, gate.id) }
+            // Ручка ⋮⋮ стоит перед кнопкой меню (48dp) и отступом (8dp) справа.
+            val gesture = remember(gate.id) { Modifier.reorderDrag(reorder, gate.id, 52f..100f) }
             GateCard(
                 gate = gate,
                 canPin = canPin,
@@ -78,9 +78,8 @@ fun GateList(
                 onPin = { onPin(gate) },
                 onDelete = { onDelete(gate) },
                 dragging = dragging,
-                dragHandle = handle,
                 modifier = (if (dragging) Modifier.zIndex(1f) else Modifier.animateItem())
-                    .then(longPress)
+                    .then(gesture)
                     .graphicsLayer { translationY = if (reorder.draggingKey == gate.id) reorder.offset else 0f },
             )
         }

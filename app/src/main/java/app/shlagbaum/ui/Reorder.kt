@@ -1,7 +1,10 @@
 package app.shlagbaum.ui
 
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
+import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -71,32 +74,33 @@ private class DragTracker {
 }
 
 /**
- * Жест перетаскивания. Позиция пальца считается в координатах экрана,
- * потому что сама карточка сдвигается под пальцем.
+ * Жест перетаскивания карточки: сразу — если палец лёг на «ручку» ⋮⋮,
+ * иначе — после долгого нажатия. Ставится на всю карточку (вне её сдвигающегося слоя),
+ * позиция пальца считается в координатах экрана.
+ * [handleFromEnd] — диапазон ручки, отсчитанный от правого края карточки.
  */
-private fun Modifier.reorderGesture(state: ReorderState, key: Any, afterLongPress: Boolean): Modifier {
+fun Modifier.reorderDrag(state: ReorderState, key: Any, handleFromEnd: ClosedFloatingPointRange<Float>): Modifier {
     val t = DragTracker()
-    val onStart: (Offset) -> Unit = { pos ->
-        t.lastY = t.rootY(pos)
-        state.start(key)
-    }
-    val onDrag: (PointerInputChange, Offset) -> Unit = { change, _ ->
-        change.consume()
-        val y = t.rootY(change.position)
-        state.drag(y - t.lastY)
-        t.lastY = y
-    }
     return onGloballyPositioned { t.coords = it }.pointerInput(state, key) {
-        if (afterLongPress) {
-            detectDragGesturesAfterLongPress(onDragStart = onStart, onDrag = onDrag, onDragEnd = state::end, onDragCancel = state::end)
-        } else {
-            detectDragGestures(onDragStart = onStart, onDrag = onDrag, onDragEnd = state::end, onDragCancel = state::end)
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            val fromEnd = (size.width - down.position.x).toDp().value
+            val start: PointerInputChange? = if (fromEnd in handleFromEnd) {
+                awaitTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
+            } else {
+                awaitLongPressOrCancellation(down.id)
+            }
+            if (start != null) {
+                t.lastY = t.rootY(start.position)
+                state.start(key)
+                drag(start.id) { change ->
+                    change.consume()
+                    val y = t.rootY(change.position)
+                    state.drag(y - t.lastY)
+                    t.lastY = y
+                }
+                state.end()
+            }
         }
     }
 }
-
-/** Мгновенное перетаскивание за «ручку». */
-fun Modifier.reorderHandle(state: ReorderState, key: Any): Modifier = reorderGesture(state, key, afterLongPress = false)
-
-/** Перетаскивание по долгому нажатию на всю карточку. */
-fun Modifier.reorderLongPress(state: ReorderState, key: Any): Modifier = reorderGesture(state, key, afterLongPress = true)
