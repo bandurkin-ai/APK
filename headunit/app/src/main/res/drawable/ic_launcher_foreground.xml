@@ -1,0 +1,25 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:pivotX="54" android:pivotY="54"
+        android:scaleX="0.82" android:scaleY="0.82"
+        android:translateX="2.7" android:translateY="2.05">
+        <!-- стрела -->
+        <path android:fillColor="#FFFFFFFF"
+            android:pathData="M32.25,46.97 L73.85,22.97 L77.35,29.03 L35.75,53.03 Z" />
+        <path android:fillColor="#FFF43F5E"
+            android:pathData="M46.11,38.97 L53.03,34.97 L56.53,41.03 L49.61,45.03 Z" />
+        <path android:fillColor="#FFF43F5E"
+            android:pathData="M59.96,30.97 L66.89,26.97 L70.39,33.03 L63.46,37.03 Z" />
+        <!-- стойка -->
+        <path android:fillColor="#FFFFFFFF"
+            android:pathData="M31,46 h6 a1,1 0 0 1 1,1 v31 h-8 v-31 a1,1 0 0 1 1,-1 z" />
+        <path android:fillColor="#FFFFFFFF"
+            android:pathData="M26,77 h16 a2,2 0 0 1 2,2 v1 h-20 v-1 a2,2 0 0 1 2,-2 z" />
+        <!-- лампа -->
+        <path android:fillColor="#FFFDE047"
+            android:pathData="M30.5,41 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 z" />
+        <path android:fillColor="#FF0F172A"
+            android:pathData="M32.4,50 a1.6,1.6 0 1,0 3.2,0 a1.6,1.6 0 1,0 -3.2,0 z" />
+    </group>
+</vector>

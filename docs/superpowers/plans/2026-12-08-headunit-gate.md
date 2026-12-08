@@ -11,7 +11,7 @@
 **Spec:** `docs/superpowers/specs/2026-12-08-headunit-gate-design.md`
 
 ## Global Constraints
-- Пакет `app.shlagbaum.auto`, minSdk 24, targetSdk 34, только ландшафт, только тёмная тема, UI на русском.
+- Пакет `app.shlagbaum.auto`, minSdk 26, targetSdk 34, только ландшафт, только тёмная тема, UI на русском.
 - Цели касания ≥ 96dp. Сборка и тесты только в GitHub Actions (`./gradlew testDebugUnitTest assembleRelease` из `headunit/`).
 - Никогда не звонить через SIM магнитолы: TELECOM только с PhoneAccount пакета `com.android.bluetooth`.
 

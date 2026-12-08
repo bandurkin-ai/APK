@@ -61,7 +61,7 @@ Mike открывает GSM-шлагбаумы звонком. За рулём �
 - Редактор: название, номер, иконка, цвет — крупные поля; «Вставить ссылку» из буфера.
 
 ## Технически
-- Отдельный Gradle-проект в `headunit/`, пакет `app.shlagbaum.auto`, minSdk 24, targetSdk 34, Kotlin + Compose.
+- Отдельный Gradle-проект в `headunit/`, пакет `app.shlagbaum.auto`, minSdk 26, targetSdk 34, Kotlin + Compose.
 - Автосброс — foreground-сервис (как в телефонной версии): окно звонка производителя перекрывает приложение.
 - Тесты (Robolectric): выбор цепочки способов, разбор ссылок, раскладка плиток, кодирование Parcel для FYT/MTC, скриншоты экранов 1280×720.
 - CI: `.github/workflows/headunit.yml`, релиз с тегом `headunit-preview` / `headunit-latest`.
