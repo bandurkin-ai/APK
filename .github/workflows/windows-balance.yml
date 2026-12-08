@@ -1,0 +1,89 @@
+name: Claude Balance (Windows)
+
+on:
+  push:
+    paths:
+      - 'windows/**'
+      - '.github/workflows/windows-balance.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: claude-balance-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      # Репозиторий в формате SHA-256: actions/checkout его не поддерживает, клонируем вручную.
+      - name: Получение кода
+        run: |
+          git clone --depth 1 --branch "$env:GITHUB_REF_NAME" "https://github.com/$env:GITHUB_REPOSITORY.git" .
+          git log -1 --oneline
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Сборка .exe
+        run: |
+          dotnet publish windows/ClaudeBalance/ClaudeBalance.csproj -c Release -o publish 2>&1 | Tee-Object build.log
+          if ($LASTEXITCODE -ne 0) {
+            Select-String -Path build.log -Pattern 'error' | Select-Object -First 40 | ForEach-Object { Write-Output "::error::$($_.Line)" }
+            exit 1
+          }
+          Copy-Item publish/ClaudeBalance.exe ClaudeBalance.exe
+          "{0:N1} МБ" -f ((Get-Item ClaudeBalance.exe).Length / 1MB)
+
+      - name: Скриншоты (демо-данные)
+        continue-on-error: true
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          function Shot($name) {
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $bmp.Save("$name.png", [System.Drawing.Imaging.ImageFormat]::Png)
+            $g.Dispose(); $bmp.Dispose()
+          }
+          $p = Start-Process ./ClaudeBalance.exe -ArgumentList '--demo' -PassThru
+          Start-Sleep -Seconds 12
+          Shot 'screenshot-dashboard'
+          Stop-Process -Id $p.Id -Force
+          Start-Sleep -Seconds 2
+          $p = Start-Process ./ClaudeBalance.exe -ArgumentList '--demo','--settings' -PassThru
+          Start-Sleep -Seconds 10
+          Shot 'screenshot-settings'
+          Stop-Process -Id $p.Id -Force
+          Get-ChildItem *.png
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ClaudeBalance
+          path: |
+            ClaudeBalance.exe
+            screenshot-*.png
+
+      - name: Публикация в Releases
+        if: github.event_name == 'push'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name == 'main' && 'claude-balance' || 'claude-balance-preview' }}
+          name: ${{ github.ref_name == 'main' && 'Claude Balance для Windows' || 'Claude Balance для Windows — тестовая сборка' }}
+          prerelease: ${{ github.ref_name != 'main' }}
+          target_commitish: ${{ github.sha }}
+          body: |
+            Сборка №${{ github.run_number }} · ветка `${{ github.ref_name }}` · коммит ${{ github.sha }}
+
+            Скачайте **ClaudeBalance.exe** ниже и запустите. Установка не нужна, .NET не нужен. Windows 10/11 x64.
+            Нужен Admin-ключ Anthropic (`sk-ant-admin…`): вставьте его в настройках или задайте переменную `ANTHROPIC_ADMIN_KEY`.
+          files: |
+            ClaudeBalance.exe
+            screenshot-*.png
