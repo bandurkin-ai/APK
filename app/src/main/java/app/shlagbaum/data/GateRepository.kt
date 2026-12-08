@@ -1,0 +1,86 @@
+package app.shlagbaum.data
+
+import android.content.Context
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import androidx.glance.appwidget.updateAll
+import app.shlagbaum.call.Shortcuts
+import app.shlagbaum.widget.GatesWidget
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+
+private val Context.dataStore by preferencesDataStore(name = "shlagbaum")
+
+class GateRepository private constructor(private val context: Context) {
+
+    private val json = Json { ignoreUnknownKeys = true }
+
+    private object Keys {
+        val GATES = stringPreferencesKey("gates")
+        val AUTO_HANGUP = booleanPreferencesKey("auto_hangup")
+        val HANGUP_SEC = intPreferencesKey("hangup_sec")
+        val SIM = stringPreferencesKey("sim_account")
+        val HAPTICS = booleanPreferencesKey("haptics")
+    }
+
+    val gates: Flow<List<Gate>> = context.dataStore.data.map { decode(it) }
+
+    val settings: Flow<AppSettings> = context.dataStore.data.map { p ->
+        AppSettings(
+            autoHangup = p[Keys.AUTO_HANGUP] ?: true,
+            hangupSeconds = p[Keys.HANGUP_SEC] ?: 8,
+            simAccountId = p[Keys.SIM],
+            haptics = p[Keys.HAPTICS] ?: true,
+        )
+    }
+
+    private fun decode(p: Preferences): List<Gate> =
+        p[Keys.GATES]?.let { runCatching { json.decodeFromString<List<Gate>>(it) }.getOrNull() } ?: emptyList()
+
+    suspend fun upsert(gate: Gate) = editGates { list ->
+        val i = list.indexOfFirst { it.id == gate.id }
+        if (i >= 0) list.toMutableList().also { it[i] = gate } else list + gate
+    }
+
+    suspend fun insertAt(gate: Gate, index: Int) = editGates { list ->
+        list.toMutableList().also { it.add(index.coerceIn(0, it.size), gate) }
+    }
+
+    suspend fun delete(id: String) = editGates { list -> list.filterNot { it.id == id } }
+
+    suspend fun addAll(newGates: List<Gate>) = editGates { it + newGates }
+
+    private suspend fun editGates(transform: (List<Gate>) -> List<Gate>) {
+        context.dataStore.edit { p -> p[Keys.GATES] = json.encodeToString(transform(decode(p))) }
+        refreshSurfaces()
+    }
+
+    suspend fun refreshSurfaces() {
+        runCatching { GatesWidget().updateAll(context) }
+        runCatching { Shortcuts.publish(context, gates.first()) }
+    }
+
+    suspend fun updateSettings(transform: (AppSettings) -> AppSettings) {
+        val s = transform(settings.first())
+        context.dataStore.edit { p ->
+            p[Keys.AUTO_HANGUP] = s.autoHangup
+            p[Keys.HANGUP_SEC] = s.hangupSeconds
+            if (s.simAccountId == null) p.remove(Keys.SIM) else p[Keys.SIM] = s.simAccountId
+            p[Keys.HAPTICS] = s.haptics
+        }
+    }
+
+    companion object {
+        @Volatile private var instance: GateRepository? = null
+        fun get(context: Context): GateRepository = instance ?: synchronized(this) {
+            instance ?: GateRepository(context.applicationContext).also { instance = it }
+        }
+    }
+}
