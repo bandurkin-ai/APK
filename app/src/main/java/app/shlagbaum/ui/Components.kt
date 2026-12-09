@@ -91,7 +91,7 @@ fun Header(onSettings: () -> Unit, holdToCall: Boolean = false, holdMs: Int = HO
         Column(Modifier.weight(1f)) {
             Text("Шлагбаумы", style = MaterialTheme.typography.displaySmall, color = TextMain)
             Spacer(Modifier.height(4.dp))
-            Text(if (holdToCall) "Удерживайте карточку ${holdDuration(holdMs)}" else "Нажмите на карточку — и проезжайте", style = MaterialTheme.typography.bodyLarge, color = TextMuted)
+            Text(if (holdToCall) "Удерживайте карточку, чтобы открыть" else "Нажмите на карточку — и проезжайте", style = MaterialTheme.typography.bodyLarge, color = TextMuted)
         }
         FilledTonalIconButton(
             onClick = onSettings,
@@ -254,7 +254,7 @@ fun GateCard(
                                 stateDescription = when {
                                     full -> "Звоним"
                                     holding -> "Удерживайте"
-                                    else -> "Удерживайте ${holdDuration(holdMs)}, чтобы позвонить"
+                                    else -> "Удерживайте, чтобы позвонить"
                                 }
                                 // TalkBack: двойное касание — уже осознанное действие, звоним сразу.
                                 onClick(label = "Открыть") { currentOnOpen(); true }

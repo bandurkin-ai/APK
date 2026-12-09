@@ -37,7 +37,6 @@ import app.shlagbaum.ui.GateCardBody
 import app.shlagbaum.ui.ShlagbaumTheme
 import app.shlagbaum.ui.TextMain
 import app.shlagbaum.ui.TextMuted
-import app.shlagbaum.ui.holdDuration
 import app.shlagbaum.ui.holdToCall
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -96,7 +95,7 @@ private fun HoldConfirm(gate: Gate, holdMs: Int, onFire: () -> Unit, onDismiss: 
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
-                "Удерживайте карточку ${holdDuration(holdMs)}",
+                "Удерживайте карточку",
                 style = MaterialTheme.typography.titleLarge,
                 color = TextMain,
                 textAlign = TextAlign.Center,

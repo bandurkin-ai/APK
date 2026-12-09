@@ -208,7 +208,7 @@ fun MainScreen(vm: MainViewModel) {
                 holdMs = settings.holdMs,
                 onHoldHint = {
                     snackbar.currentSnackbarData?.dismiss()
-                    message("Удерживайте карточку ${holdDuration(settings.holdMs)}, чтобы позвонить")
+                    message("Удерживайте карточку, пока она не заполнится")
                 },
                 header = {
                     item(key = "header") { Header(onSettings = { showSettings = true }, holdToCall = settings.holdToCall, holdMs = settings.holdMs) }
@@ -221,7 +221,7 @@ fun MainScreen(vm: MainViewModel) {
                         item(key = "tip") {
                             TipCard(
                                 if (settings.holdToCall) {
-                                    "Чтобы открыть, удерживайте карточку ${holdDuration(settings.holdMs)}. Порядок меняется перетаскиванием за ⋮⋮. Виджет «Шлагбаумы» открывает, не заходя в приложение."
+                                    "Чтобы открыть, удерживайте карточку, пока она не заполнится. Порядок меняется перетаскиванием за ⋮⋮. Виджет «Шлагбаумы» открывает, не заходя в приложение."
                                 } else {
                                     "Чтобы поменять порядок, зажмите карточку и перетащите. Виджет «Шлагбаумы» на рабочем столе открывает, не заходя в приложение."
                                 },

@@ -111,7 +111,7 @@ class ScreenshotTest {
                 onOpen = {}, onEdit = {}, onShare = {}, onPin = {}, onDelete = {}, onReorder = {},
                 holdToCall = true,
                 header = { item { Header(onSettings = {}, holdToCall = true) } },
-                footer = { item { TipCard("Чтобы открыть, удерживайте карточку 3 секунды. Порядок меняется перетаскиванием за ⋮⋮.") } },
+                footer = { item { TipCard("Чтобы открыть, удерживайте карточку, пока она не заполнится. Порядок меняется перетаскиванием за ⋮⋮.") } },
             )
             if (withFab) {
                 ExtendedFloatingActionButton(

@@ -445,10 +445,13 @@ fun SettingsSheet(
             SwitchRow(
                 icon = Icons.Rounded.TouchApp,
                 title = "Открывать удержанием",
-                subtitle = "Звонок — после удержания карточки ${holdDuration(holdMs.roundToInt())}, в том числе в виджете и ярлыках. Защита от случайного нажатия",
+                subtitle = "Звонок — только после удержания карточки, в том числе в виджете и ярлыках. Защита от случайного нажатия",
                 checked = settings.holdToCall,
             ) { on -> onChange { it.copy(holdToCall = on) } }
             AnimatedVisibility(settings.holdToCall) {
+                Column {
+                Spacer(Modifier.height(10.dp))
+                Text("Время нажатия", style = MaterialTheme.typography.bodyMedium, color = TextMain)
                 Slider(
                     value = holdMs,
                     onValueChange = { holdMs = it },
@@ -456,8 +459,14 @@ fun SettingsSheet(
                     valueRange = 1000f..5000f,
                     steps = 7,
                     colors = SliderDefaults.colors(thumbColor = Accent, activeTrackColor = Accent),
-                    modifier = Modifier.semantics { contentDescription = "Время удержания" },
+                    modifier = Modifier.semantics { contentDescription = "Время нажатия" },
                 )
+                Row(Modifier.fillMaxWidth()) {
+                    Text("Короче", style = MaterialTheme.typography.bodySmall, color = TextMuted)
+                    Spacer(Modifier.weight(1f))
+                    Text("Дольше", style = MaterialTheme.typography.bodySmall, color = TextMuted)
+                }
+                }
             }
         }
         Spacer(Modifier.height(12.dp))

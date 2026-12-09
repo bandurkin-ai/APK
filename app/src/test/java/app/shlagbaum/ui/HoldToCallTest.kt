@@ -143,13 +143,4 @@ class HoldToCallTest {
         assertEquals(listOf("c"), opened)
         card.performTouchInput { up() }
     }
-
-    @Test
-    fun durationWords() {
-        assertEquals("1 секунду", holdDuration(1000))
-        assertEquals("1,5 секунды", holdDuration(1500))
-        assertEquals("3 секунды", holdDuration(3000))
-        assertEquals("4,5 секунды", holdDuration(4500))
-        assertEquals("5 секунд", holdDuration(5000))
-    }
 }

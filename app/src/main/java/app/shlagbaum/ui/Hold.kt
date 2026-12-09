@@ -17,20 +17,6 @@ import kotlinx.coroutines.launch
 /** Сколько держать карточку, чтобы позвонить (по умолчанию). */
 const val HOLD_TO_CALL_MS = 3000
 
-/** «3 секунды», «1,5 секунды», «1 секунду», «5 секунд» — для фраз «удерживайте …». */
-fun holdDuration(ms: Int): String {
-    val tenths = (ms + 50) / 100
-    val whole = tenths % 10 == 0
-    val num = if (whole) "${tenths / 10}" else "${tenths / 10},${tenths % 10}"
-    val word = when {
-        !whole -> "секунды"
-        tenths / 10 % 10 == 1 && tenths / 10 % 100 != 11 -> "секунду"
-        tenths / 10 % 10 in 2..4 && tenths / 10 % 100 !in 12..14 -> "секунды"
-        else -> "секунд"
-    }
-    return "$num $word"
-}
-
 /** Короче этого отпустили — считаем, что человек просто нажал, и подсказываем держать. */
 private const val TAP_HINT_MS = 1000L
 
