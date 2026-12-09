@@ -110,7 +110,8 @@ fun App(vm: MainViewModel) {
                     onToggleEdit = { editMode = !editMode },
                     onSettings = { screen = Screen.Settings },
                     holdToCall = settings.holdToCall,
-                    onHoldHint = { vm.say("Удерживайте кнопку 3 секунды") },
+                    holdMs = settings.holdMs,
+                    onHoldHint = { vm.say("Удерживайте кнопку ${holdLabel(settings.holdMs)}") },
                 )
             }
             Screen.Settings -> SettingsScreen(

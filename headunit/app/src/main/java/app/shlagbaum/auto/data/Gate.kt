@@ -27,13 +27,19 @@ data class AppSettings(
     val hangupSeconds: Int = 8,
     /** Способ звонка: AUTO — приложение выбирает само. */
     val method: DialMethod = DialMethod.AUTO,
-    /** Звонок только после удержания плитки [HOLD_MS] — от случайных нажатий. */
+    /** Звонок только после удержания плитки [holdMs] — от случайных нажатий. */
     val holdToCall: Boolean = true,
+    /** Сколько держать плитку до звонка, мс: [HOLD_MIN_MS]..[HOLD_MAX_MS] с шагом [HOLD_STEP_MS]. */
+    val holdMs: Long = HOLD_MS,
 ) {
     companion object {
         const val MIN_SECONDS = 3
         const val MAX_SECONDS = 20
+        /** Время удержания по умолчанию. */
         const val HOLD_MS = 3000L
+        const val HOLD_MIN_MS = 1000L
+        const val HOLD_MAX_MS = 5000L
+        const val HOLD_STEP_MS = 500L
     }
 }
 

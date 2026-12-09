@@ -14,3 +14,10 @@ fun holdSecondsLeft(elapsedMs: Long, totalMs: Long = AppSettings.HOLD_MS): Int {
     val left = (totalMs - elapsedMs.coerceAtLeast(0)).coerceAtLeast(0)
     return ((left + 999) / 1000).toInt()
 }
+
+/** Длительность удержания для людей: «3 сек», «2,5 сек» (десятичная запятая). */
+fun holdLabel(ms: Long): String {
+    val whole = ms / 1000
+    val tenths = (ms % 1000) / 100
+    return if (tenths == 0L) "$whole сек" else "$whole,$tenths сек"
+}

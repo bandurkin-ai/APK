@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.shlagbaum.auto.call.DialMethod
@@ -57,35 +58,41 @@ fun SettingsScreen(
                 Card(Modifier.weight(1f)) {
                     Column(Modifier.weight(1f)) {
                         Title("Задержка")
-                        Hint("Через сколько секунд класть трубку")
+                        Hint("Через сколько класть трубку")
                     }
-                    SquareButton(
-                        Icons.Rounded.Remove, "Меньше",
-                        { onChange { it.copy(hangupSeconds = it.hangupSeconds - 1) } },
-                        size = 80.dp, container = Surface2,
-                        enabled = settings.autoHangup && settings.hangupSeconds > AppSettings.MIN_SECONDS,
-                    )
-                    Text(
-                        "${settings.hangupSeconds} с",
-                        color = if (settings.autoHangup) TextMain else TextMuted,
-                        fontSize = 36.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center,
-                        modifier = Modifier.width(104.dp),
-                    )
-                    SquareButton(
-                        Icons.Rounded.Add, "Больше",
-                        { onChange { it.copy(hangupSeconds = it.hangupSeconds + 1) } },
-                        size = 80.dp, container = Surface2,
-                        enabled = settings.autoHangup && settings.hangupSeconds < AppSettings.MAX_SECONDS,
+                    Stepper(
+                        label = "${settings.hangupSeconds} с",
+                        active = settings.autoHangup,
+                        canDecrease = settings.hangupSeconds > AppSettings.MIN_SECONDS,
+                        canIncrease = settings.hangupSeconds < AppSettings.MAX_SECONDS,
+                        onDecrease = { onChange { it.copy(hangupSeconds = it.hangupSeconds - 1) } },
+                        onIncrease = { onChange { it.copy(hangupSeconds = it.hangupSeconds + 1) } },
                     )
                 }
             }
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.weight(1f)) {
                     Title("Защита от случайного нажатия")
-                    Hint("Вызов после удержания кнопки 3 секунды")
+                    Hint("Вызов после удержания кнопки")
                 }
                 Spacer(Modifier.width(12.dp))
                 Toggle(settings.holdToCall) { on -> onChange { it.copy(holdToCall = on) } }
+            }
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.weight(1f)) {
+                    Title("Время удержания")
+                    Hint("Сколько держать кнопку до вызова")
+                }
+                Spacer(Modifier.width(12.dp))
+                Stepper(
+                    label = holdLabel(settings.holdMs),
+                    active = settings.holdToCall,
+                    canDecrease = settings.holdMs > AppSettings.HOLD_MIN_MS,
+                    canIncrease = settings.holdMs < AppSettings.HOLD_MAX_MS,
+                    onDecrease = { onChange { it.copy(holdMs = (it.holdMs - AppSettings.HOLD_STEP_MS).coerceAtLeast(AppSettings.HOLD_MIN_MS)) } },
+                    onIncrease = { onChange { it.copy(holdMs = (it.holdMs + AppSettings.HOLD_STEP_MS).coerceAtMost(AppSettings.HOLD_MAX_MS)) } },
+                    labelWidth = 168.dp,
+                )
             }
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Surface1).padding(20.dp),
@@ -137,6 +144,28 @@ private fun Title(text: String) {
 @Composable
 private fun Hint(text: String) {
     Text(text, color = TextMuted, fontSize = 18.sp, lineHeight = 24.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+}
+
+/** Крупные «−» / «+» со значением между ними; при [active] = false всё неактивно. */
+@Composable
+private fun Stepper(
+    label: String,
+    active: Boolean,
+    canDecrease: Boolean,
+    canIncrease: Boolean,
+    onDecrease: () -> Unit,
+    onIncrease: () -> Unit,
+    labelWidth: Dp = 104.dp,
+) {
+    SquareButton(Icons.Rounded.Remove, "Меньше", onDecrease, size = 80.dp, container = Surface2, enabled = active && canDecrease)
+    Text(
+        label,
+        color = if (active) TextMain else TextMuted,
+        fontSize = 36.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center,
+        maxLines = 1, softWrap = false,
+        modifier = Modifier.width(labelWidth),
+    )
+    SquareButton(Icons.Rounded.Add, "Больше", onIncrease, size = 80.dp, container = Surface2, enabled = active && canIncrease)
 }
 
 /** Крупный переключатель «Вкл / Выкл». */

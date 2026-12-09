@@ -83,13 +83,14 @@ fun MainScreen(
     onSettings: () -> Unit,
     holdToCall: Boolean = false,
     onHoldHint: () -> Unit = {},
+    holdMs: Long = AppSettings.HOLD_MS,
     /** Только для скриншотов: id плитки и зафиксированная доля заливки. */
     previewHold: Pair<String, Float>? = null,
 ) {
     Row(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Bg1, Bg0)))) {
         Rail(editMode = editMode, canEdit = gates.isNotEmpty(), onAdd = onAdd, onToggleEdit = onToggleEdit, onSettings = onSettings)
         Box(Modifier.weight(1f).fillMaxHeight().padding(start = 4.dp, top = 16.dp, end = 16.dp, bottom = 16.dp)) {
-            if (gates.isEmpty()) EmptyState(onAdd) else Tiles(gates, editMode, holdToCall, onOpen, onHoldHint, previewHold)
+            if (gates.isEmpty()) EmptyState(onAdd) else Tiles(gates, editMode, holdToCall, holdMs, onOpen, onHoldHint, previewHold)
         }
     }
 }
@@ -165,6 +166,7 @@ private fun Tiles(
     gates: List<Gate>,
     editMode: Boolean,
     holdToCall: Boolean,
+    holdMs: Long,
     onOpen: (Gate) -> Unit,
     onHoldHint: () -> Unit,
     previewHold: Pair<String, Float>?,
@@ -172,13 +174,13 @@ private fun Tiles(
     val pageList = pages(gates)
     val grid = tileGrid(gates.size)
     if (pageList.size == 1) {
-        TileGrid(pageList[0], grid, editMode, holdToCall, onOpen, onHoldHint, previewHold, Modifier.fillMaxSize())
+        TileGrid(pageList[0], grid, editMode, holdToCall, holdMs, onOpen, onHoldHint, previewHold, Modifier.fillMaxSize())
         return
     }
     val pagerState = rememberPagerState { pageList.size }
     Column(Modifier.fillMaxSize()) {
         HorizontalPager(state = pagerState, pageSpacing = 16.dp, modifier = Modifier.weight(1f)) { page ->
-            TileGrid(pageList[page], grid, editMode, holdToCall, onOpen, onHoldHint, previewHold, Modifier.fillMaxSize())
+            TileGrid(pageList[page], grid, editMode, holdToCall, holdMs, onOpen, onHoldHint, previewHold, Modifier.fillMaxSize())
         }
         Row(
             Modifier.fillMaxWidth().padding(top = 12.dp),
@@ -205,6 +207,7 @@ private fun TileGrid(
     grid: Grid,
     editMode: Boolean,
     holdToCall: Boolean,
+    holdMs: Long,
     onOpen: (Gate) -> Unit,
     onHoldHint: () -> Unit,
     previewHold: Pair<String, Float>?,
@@ -220,6 +223,7 @@ private fun TileGrid(
                             gate,
                             editMode,
                             holdToCall = holdToCall,
+                            holdMs = holdMs,
                             onClick = { onOpen(gate) },
                             onHoldHint = onHoldHint,
                             modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -236,7 +240,7 @@ private fun TileGrid(
 
 /**
  * Плитка шлагбаума: вся поверхность — одна большая кнопка.
- * С [holdToCall] звонок идёт только после удержания [AppSettings.HOLD_MS]: плитка заливается цветом слева направо.
+ * С [holdToCall] звонок идёт только после удержания [holdMs] (по умолчанию [AppSettings.HOLD_MS]): плитка заливается цветом слева направо.
  */
 @Composable
 fun GateTile(
@@ -247,6 +251,7 @@ fun GateTile(
     holdToCall: Boolean = false,
     onHoldHint: () -> Unit = {},
     previewHold: Float? = null,
+    holdMs: Long = AppSettings.HOLD_MS,
 ) {
     val color = gateColor(gate.color)
     val interaction = remember { MutableInteractionSource() }
@@ -260,12 +265,14 @@ fun GateTile(
     val scope = rememberCoroutineScope()
     val currentOnClick by rememberUpdatedState(onClick)
     val currentOnHint by rememberUpdatedState(onHoldHint)
+    // Жест живёт в pointerInput(Unit) — длительность читаем через State, чтобы смена настройки сразу работала
+    val currentHoldMs by rememberUpdatedState(holdMs)
     // null — не держат; иначе сколько секунд осталось
     val holdLeft by remember(previewHold) {
         derivedStateOf {
             val p = previewHold ?: fill.value
             // Пока заливка откатывается после отпускания, подсказку уже не показываем
-            if (p > 0f && (holding || previewHold != null)) holdSecondsLeft((p * AppSettings.HOLD_MS).toLong()).coerceAtLeast(1) else null
+            if (p > 0f && (holding || previewHold != null)) holdSecondsLeft((p * currentHoldMs).toLong(), currentHoldMs).coerceAtLeast(1) else null
         }
     }
     val action = if (hold) {
@@ -276,9 +283,11 @@ fun GateTile(
                 var fired = false
                 val job = scope.launch {
                     val start = withFrameMillis { it }
+                    // Длительность фиксируем на старте жеста, чтобы заливка не прыгала
+                    val total = currentHoldMs
                     var elapsed = 0L
-                    while (!holdCompleted(elapsed)) {
-                        fill.snapTo(holdProgress(elapsed))
+                    while (!holdCompleted(elapsed, total)) {
+                        fill.snapTo(holdProgress(elapsed, total))
                         elapsed = withFrameMillis { it } - start
                     }
                     fired = true
