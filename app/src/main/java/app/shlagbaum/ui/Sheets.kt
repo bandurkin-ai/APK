@@ -442,7 +442,7 @@ fun SettingsSheet(
             SwitchRow(
                 icon = Icons.Rounded.TouchApp,
                 title = "Открывать удержанием",
-                subtitle = "Звонок — после 3 секунд удержания карточки. Защита от случайного нажатия",
+                subtitle = "Звонок — после 3 секунд удержания карточки, в том числе в виджете и ярлыках. Защита от случайного нажатия",
                 checked = settings.holdToCall,
             ) { on -> onChange { it.copy(holdToCall = on) } }
         }

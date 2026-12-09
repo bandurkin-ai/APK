@@ -75,6 +75,10 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.foundation.focusable
 import androidx.compose.ui.unit.sp
 import app.shlagbaum.data.Gate
 import app.shlagbaum.data.Phone
@@ -173,7 +177,7 @@ fun GateCardBody(
             Text(
                 subtitle ?: (if (phone.isBlank()) "Номер не указан" else Phone.format(phone)),
                 style = MaterialTheme.typography.bodyMedium,
-                color = TextMuted,
+                color = if (subtitle != null) TextMain else TextMuted,
                 maxLines = 1,
             )
         }
@@ -197,6 +201,7 @@ fun GateCard(
     onHoldHint: () -> Unit = {},
 ) {
     val interaction = remember { MutableInteractionSource() }
+    val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val progress = remember { Animatable(0f) }
     val holding by remember { derivedStateOf { progress.value > 0.001f } }
@@ -238,11 +243,21 @@ fun GateCard(
                             .holdToCall(
                                 progress = progress,
                                 scope = scope,
-                                onStart = {},
+                                onStart = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) },
                                 onFire = { currentOnOpen() },
                                 onTooShort = { currentOnHint() },
                             )
-                            .semantics { onClick(label = "Открыть") { currentOnOpen(); true } }
+                            .semantics(mergeDescendants = true) {
+                                role = Role.Button
+                                stateDescription = when {
+                                    full -> "Звоним"
+                                    holding -> "Удерживайте"
+                                    else -> "Удерживайте 3 секунды, чтобы позвонить"
+                                }
+                                // TalkBack: двойное касание — уже осознанное действие, звоним сразу.
+                                onClick(label = "Открыть") { currentOnOpen(); true }
+                            }
+                            .focusable()
                     } else {
                         Modifier.combinedClickable(
                             interactionSource = interaction,

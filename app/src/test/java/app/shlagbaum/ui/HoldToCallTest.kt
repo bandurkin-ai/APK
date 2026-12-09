@@ -81,6 +81,21 @@ class HoldToCallTest {
     }
 
     @Test
+    fun secondHoldRightAfterFirstStillFires() {
+        setList(hold = true)
+        val card = rule.onNodeWithText("Gate A")
+        card.performTouchInput { down(center) }
+        rule.mainClock.advanceTimeBy(3200)
+        card.performTouchInput { up() }
+        rule.mainClock.advanceTimeBy(150)
+        card.performTouchInput { down(center) }
+        rule.mainClock.advanceTimeBy(3200)
+        card.performTouchInput { up() }
+        rule.mainClock.advanceTimeBy(1000)
+        assertEquals(listOf("a", "a"), opened)
+    }
+
+    @Test
     fun handleStillReordersInHoldMode() {
         setList(hold = true)
         val handle = rule.onAllNodesWithContentDescription("Перетащить", useUnmergedTree = true)[0]

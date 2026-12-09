@@ -112,6 +112,8 @@ fun MainScreen(vm: MainViewModel) {
     }
 
     fun openGate(gate: Gate) {
+        // Уже звоним (например, два пальца на двух карточках) — второй звонок не нужен.
+        if (vm.open.value?.phase == OpenPhase.Calling) return
         val missing = Caller.requiredPermissions(settings, gate).filter {
             ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED
         }
@@ -203,7 +205,10 @@ fun MainScreen(vm: MainViewModel) {
                 onDelete = ::deleteGate,
                 onReorder = { vm.reorder(it) },
                 holdToCall = settings.holdToCall,
-                onHoldHint = { message("Удерживайте карточку 3 секунды, чтобы позвонить") },
+                onHoldHint = {
+                    snackbar.currentSnackbarData?.dismiss()
+                    message("Удерживайте карточку 3 секунды, чтобы позвонить")
+                },
                 header = {
                     item(key = "header") { Header(onSettings = { showSettings = true }, holdToCall = settings.holdToCall) }
                     if (gatesOrNull != null && savedGates.isEmpty()) {
@@ -215,7 +220,7 @@ fun MainScreen(vm: MainViewModel) {
                         item(key = "tip") {
                             TipCard(
                                 if (settings.holdToCall) {
-                                    "Чтобы открыть, удерживайте карточку 3 секунды. Порядок меняется перетаскиванием за ⋮⋮."
+                                    "Чтобы открыть, удерживайте карточку 3 секунды. Порядок меняется перетаскиванием за ⋮⋮. Виджет «Шлагбаумы» открывает, не заходя в приложение."
                                 } else {
                                     "Чтобы поменять порядок, зажмите карточку и перетащите. Виджет «Шлагбаумы» на рабочем столе открывает, не заходя в приложение."
                                 },
