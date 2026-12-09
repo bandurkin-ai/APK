@@ -86,12 +86,12 @@ import app.shlagbaum.data.Phone
 val CardShape = RoundedCornerShape(28.dp)
 
 @Composable
-fun Header(onSettings: () -> Unit, holdToCall: Boolean = false) {
+fun Header(onSettings: () -> Unit, holdToCall: Boolean = false, holdMs: Int = HOLD_TO_CALL_MS) {
     Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text("Шлагбаумы", style = MaterialTheme.typography.displaySmall, color = TextMain)
             Spacer(Modifier.height(4.dp))
-            Text(if (holdToCall) "Удерживайте карточку 3 секунды" else "Нажмите на карточку — и проезжайте", style = MaterialTheme.typography.bodyLarge, color = TextMuted)
+            Text(if (holdToCall) "Удерживайте карточку ${holdDuration(holdMs)}" else "Нажмите на карточку — и проезжайте", style = MaterialTheme.typography.bodyLarge, color = TextMuted)
         }
         FilledTonalIconButton(
             onClick = onSettings,
@@ -198,6 +198,7 @@ fun GateCard(
     modifier: Modifier = Modifier,
     dragging: Boolean = false,
     holdToCall: Boolean = false,
+    holdMs: Int = HOLD_TO_CALL_MS,
     onHoldHint: () -> Unit = {},
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -243,6 +244,7 @@ fun GateCard(
                             .holdToCall(
                                 progress = progress,
                                 scope = scope,
+                                holdMs = holdMs,
                                 onStart = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) },
                                 onFire = { currentOnOpen() },
                                 onTooShort = { currentOnHint() },
@@ -252,7 +254,7 @@ fun GateCard(
                                 stateDescription = when {
                                     full -> "Звоним"
                                     holding -> "Удерживайте"
-                                    else -> "Удерживайте 3 секунды, чтобы позвонить"
+                                    else -> "Удерживайте ${holdDuration(holdMs)}, чтобы позвонить"
                                 }
                                 // TalkBack: двойное касание — уже осознанное действие, звоним сразу.
                                 onClick(label = "Открыть") { currentOnOpen(); true }

@@ -29,6 +29,7 @@ class GateRepository private constructor(private val context: Context) {
         val DEFAULT_SIM = intPreferencesKey("default_sim")
         val HAPTICS = booleanPreferencesKey("haptics")
         val HOLD_TO_CALL = booleanPreferencesKey("hold_to_call")
+        val HOLD_MS = intPreferencesKey("hold_ms")
     }
 
     val gates: Flow<List<Gate>> = context.dataStore.data.map { decode(it) }
@@ -40,6 +41,7 @@ class GateRepository private constructor(private val context: Context) {
             defaultSim = p[Keys.DEFAULT_SIM] ?: -1,
             haptics = p[Keys.HAPTICS] ?: true,
             holdToCall = p[Keys.HOLD_TO_CALL] ?: true,
+            holdMs = (p[Keys.HOLD_MS] ?: 3000).coerceIn(1000, 5000),
         )
     }
 
@@ -84,6 +86,7 @@ class GateRepository private constructor(private val context: Context) {
             p[Keys.DEFAULT_SIM] = s.defaultSim
             p[Keys.HAPTICS] = s.haptics
             p[Keys.HOLD_TO_CALL] = s.holdToCall
+            p[Keys.HOLD_MS] = s.holdMs
         }
     }
 

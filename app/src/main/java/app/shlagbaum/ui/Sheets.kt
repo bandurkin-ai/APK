@@ -76,6 +76,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
@@ -372,6 +374,7 @@ fun SettingsSheet(
         hangupGranted = ok
         if (ok) onChange { it.copy(autoHangup = true) }
     }
+    var holdMs by remember(settings.holdMs) { mutableFloatStateOf(settings.holdMs.toFloat()) }
     var seconds by remember(settings.hangupSeconds) { mutableFloatStateOf(settings.hangupSeconds.toFloat()) }
     val version = remember {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: ""
@@ -442,9 +445,20 @@ fun SettingsSheet(
             SwitchRow(
                 icon = Icons.Rounded.TouchApp,
                 title = "Открывать удержанием",
-                subtitle = "Звонок — после 3 секунд удержания карточки, в том числе в виджете и ярлыках. Защита от случайного нажатия",
+                subtitle = "Звонок — после удержания карточки ${holdDuration(holdMs.roundToInt())}, в том числе в виджете и ярлыках. Защита от случайного нажатия",
                 checked = settings.holdToCall,
             ) { on -> onChange { it.copy(holdToCall = on) } }
+            AnimatedVisibility(settings.holdToCall) {
+                Slider(
+                    value = holdMs,
+                    onValueChange = { holdMs = it },
+                    onValueChangeFinished = { onChange { s -> s.copy(holdMs = holdMs.roundToInt()) } },
+                    valueRange = 1000f..5000f,
+                    steps = 7,
+                    colors = SliderDefaults.colors(thumbColor = Accent, activeTrackColor = Accent),
+                    modifier = Modifier.semantics { contentDescription = "Время удержания" },
+                )
+            }
         }
         Spacer(Modifier.height(12.dp))
 

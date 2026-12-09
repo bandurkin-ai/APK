@@ -25,7 +25,7 @@ class HoldToCallTest {
     private var hints = 0
     private var reordered: List<String>? = null
 
-    private fun setList(hold: Boolean) {
+    private fun setList(hold: Boolean, holdMs: Int = HOLD_TO_CALL_MS) {
         rule.mainClock.autoAdvance = false
         rule.setContent {
             ShlagbaumTheme {
@@ -37,6 +37,7 @@ class HoldToCallTest {
                     onEdit = {}, onShare = {}, onPin = {}, onDelete = {},
                     onReorder = { reordered = it },
                     holdToCall = hold,
+                    holdMs = holdMs,
                     onHoldHint = { hints++ },
                 )
             }
@@ -117,5 +118,38 @@ class HoldToCallTest {
         card.performTouchInput { down(center); up() }
         rule.mainClock.advanceTimeBy(500)
         assertEquals(listOf("c"), opened)
+    }
+
+    @Test
+    fun customHoldDurationIsRespected() {
+        setList(hold = true, holdMs = 1500)
+        val card = rule.onNodeWithText("Gate A")
+        card.performTouchInput { down(center) }
+        rule.mainClock.advanceTimeBy(1300)
+        assertEquals(emptyList<String>(), opened)
+        rule.mainClock.advanceTimeBy(300)
+        assertEquals(listOf("a"), opened)
+        card.performTouchInput { up() }
+    }
+
+    @Test
+    fun defaultHoldFiresAtThreeSecondsNotLater() {
+        setList(hold = true)
+        val card = rule.onNodeWithText("Gate C")
+        card.performTouchInput { down(center) }
+        rule.mainClock.advanceTimeBy(2850)
+        assertEquals(emptyList<String>(), opened)
+        rule.mainClock.advanceTimeBy(250)
+        assertEquals(listOf("c"), opened)
+        card.performTouchInput { up() }
+    }
+
+    @Test
+    fun durationWords() {
+        assertEquals("1 секунду", holdDuration(1000))
+        assertEquals("1,5 секунды", holdDuration(1500))
+        assertEquals("3 секунды", holdDuration(3000))
+        assertEquals("4,5 секунды", holdDuration(4500))
+        assertEquals("5 секунд", holdDuration(5000))
     }
 }

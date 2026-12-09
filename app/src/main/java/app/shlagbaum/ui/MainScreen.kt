@@ -205,12 +205,13 @@ fun MainScreen(vm: MainViewModel) {
                 onDelete = ::deleteGate,
                 onReorder = { vm.reorder(it) },
                 holdToCall = settings.holdToCall,
+                holdMs = settings.holdMs,
                 onHoldHint = {
                     snackbar.currentSnackbarData?.dismiss()
-                    message("Удерживайте карточку 3 секунды, чтобы позвонить")
+                    message("Удерживайте карточку ${holdDuration(settings.holdMs)}, чтобы позвонить")
                 },
                 header = {
-                    item(key = "header") { Header(onSettings = { showSettings = true }, holdToCall = settings.holdToCall) }
+                    item(key = "header") { Header(onSettings = { showSettings = true }, holdToCall = settings.holdToCall, holdMs = settings.holdMs) }
                     if (gatesOrNull != null && savedGates.isEmpty()) {
                         item(key = "empty") { EmptyState(onManual = ::newGate, onScan = ::scanQr, onPaste = ::pasteLink) }
                     }
@@ -220,7 +221,7 @@ fun MainScreen(vm: MainViewModel) {
                         item(key = "tip") {
                             TipCard(
                                 if (settings.holdToCall) {
-                                    "Чтобы открыть, удерживайте карточку 3 секунды. Порядок меняется перетаскиванием за ⋮⋮. Виджет «Шлагбаумы» открывает, не заходя в приложение."
+                                    "Чтобы открыть, удерживайте карточку ${holdDuration(settings.holdMs)}. Порядок меняется перетаскиванием за ⋮⋮. Виджет «Шлагбаумы» открывает, не заходя в приложение."
                                 } else {
                                     "Чтобы поменять порядок, зажмите карточку и перетащите. Виджет «Шлагбаумы» на рабочем столе открывает, не заходя в приложение."
                                 },

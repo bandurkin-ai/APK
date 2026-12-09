@@ -37,13 +37,14 @@ import app.shlagbaum.ui.GateCardBody
 import app.shlagbaum.ui.ShlagbaumTheme
 import app.shlagbaum.ui.TextMain
 import app.shlagbaum.ui.TextMuted
+import app.shlagbaum.ui.holdDuration
 import app.shlagbaum.ui.holdToCall
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
  * Звонок из виджета или ярлыка без открытия приложения.
- * Если включено «Открывать удержанием», сначала показывает карточку, которую надо удержать 3 секунды.
+ * Если включено «Открывать удержанием», сначала показывает карточку, которую надо удерживать заданное время.
  */
 class CallActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -62,7 +63,7 @@ class CallActivity : ComponentActivity() {
                 }
                 settings.holdToCall -> setContent {
                     ShlagbaumTheme {
-                        HoldConfirm(gate, onFire = { callAndFinish(gate, settings) }, onDismiss = ::finish)
+                        HoldConfirm(gate, settings.holdMs, onFire = { callAndFinish(gate, settings) }, onDismiss = ::finish)
                     }
                 }
                 else -> callAndFinish(gate, settings)
@@ -79,7 +80,7 @@ class CallActivity : ComponentActivity() {
 }
 
 @Composable
-private fun HoldConfirm(gate: Gate, onFire: () -> Unit, onDismiss: () -> Unit) {
+private fun HoldConfirm(gate: Gate, holdMs: Int, onFire: () -> Unit, onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
     val progress = remember { Animatable(0f) }
     Box(
@@ -95,7 +96,7 @@ private fun HoldConfirm(gate: Gate, onFire: () -> Unit, onDismiss: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
-                "Удерживайте карточку 3 секунды",
+                "Удерживайте карточку ${holdDuration(holdMs)}",
                 style = MaterialTheme.typography.titleLarge,
                 color = TextMain,
                 textAlign = TextAlign.Center,
@@ -112,6 +113,7 @@ private fun HoldConfirm(gate: Gate, onFire: () -> Unit, onDismiss: () -> Unit) {
                     .holdToCall(
                         progress = progress,
                         scope = scope,
+                        holdMs = holdMs,
                         ignoreEndDp = 0f,
                         onStart = {},
                         onFire = onFire,

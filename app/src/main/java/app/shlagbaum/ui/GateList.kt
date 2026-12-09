@@ -34,6 +34,7 @@ fun GateList(
     onDelete: (Gate) -> Unit,
     onReorder: (List<String>) -> Unit,
     holdToCall: Boolean = false,
+    holdMs: Int = HOLD_TO_CALL_MS,
     onHoldHint: () -> Unit = {},
     header: LazyListScope.() -> Unit = {},
     footer: LazyListScope.() -> Unit = {},
@@ -82,6 +83,7 @@ fun GateList(
                 onDelete = { onDelete(gate) },
                 dragging = dragging,
                 holdToCall = holdToCall,
+                holdMs = holdMs,
                 onHoldHint = onHoldHint,
                 modifier = (if (dragging) Modifier.zIndex(1f) else Modifier.animateItem())
                     .then(gesture)
