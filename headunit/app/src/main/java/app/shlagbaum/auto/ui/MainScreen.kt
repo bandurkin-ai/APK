@@ -267,12 +267,12 @@ fun GateTile(
     val currentOnHint by rememberUpdatedState(onHoldHint)
     // Жест живёт в pointerInput(Unit) — длительность читаем через State, чтобы смена настройки сразу работала
     val currentHoldMs by rememberUpdatedState(holdMs)
-    // null — не держат; иначе сколько секунд осталось
-    val holdLeft by remember(previewHold) {
+    // Показывать ли «Держите…»: плитку держат и заливка уже пошла
+    val showHoldText by remember(previewHold) {
         derivedStateOf {
             val p = previewHold ?: fill.value
             // Пока заливка откатывается после отпускания, подсказку уже не показываем
-            if (p > 0f && (holding || previewHold != null)) holdSecondsLeft((p * currentHoldMs).toLong(), currentHoldMs).coerceAtLeast(1) else null
+            p > 0f && (holding || previewHold != null)
         }
     }
     val action = if (hold) {
@@ -336,7 +336,7 @@ fun GateTile(
                 Spacer(Modifier.weight(1f))
                 Box(
                     Modifier.size(iconBox * 0.52f).clip(CircleShape)
-                        .background(if (editMode || holdLeft != null) TextMain else color.copy(alpha = 0.16f)),
+                        .background(if (editMode || showHoldText) TextMain else color.copy(alpha = 0.16f)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -350,7 +350,7 @@ fun GateTile(
             Spacer(Modifier.weight(1f))
             // Тень держит белый текст читаемым и на тёмном фоне, и на яркой заливке
             val base = LocalTextStyle.current
-            val textStyle = if (holdLeft != null) base.copy(shadow = Shadow(Bg0.copy(alpha = 0.7f), blurRadius = 8f)) else base
+            val textStyle = if (showHoldText) base.copy(shadow = Shadow(Bg0.copy(alpha = 0.7f), blurRadius = 8f)) else base
             Text(
                 gate.name,
                 color = TextMain,
@@ -361,16 +361,16 @@ fun GateTile(
                 overflow = TextOverflow.Ellipsis,
                 style = textStyle,
             )
-            val left = holdLeft
+            val holdText = showHoldText
             Text(
                 when {
                     editMode -> "Нажмите, чтобы изменить"
-                    left != null -> "Держите… $left"
+                    holdText -> "Держите…"
                     else -> Phone.format(gate.phone)
                 },
-                color = if (left != null) TextMain else TextMuted,
+                color = if (holdText) TextMain else TextMuted,
                 fontSize = phoneSp,
-                fontWeight = if (left != null) FontWeight.Bold else FontWeight.Medium,
+                fontWeight = if (holdText) FontWeight.Bold else FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = textStyle,

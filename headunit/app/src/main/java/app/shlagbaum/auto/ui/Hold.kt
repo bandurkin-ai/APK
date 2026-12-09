@@ -9,15 +9,9 @@ fun holdProgress(elapsedMs: Long, totalMs: Long = AppSettings.HOLD_MS): Float =
 /** Удержали достаточно — пора звонить. */
 fun holdCompleted(elapsedMs: Long, totalMs: Long = AppSettings.HOLD_MS): Boolean = elapsedMs >= totalMs
 
-/** Сколько целых секунд ещё держать (округление вверх): для подсказки «Держите… 2». */
-fun holdSecondsLeft(elapsedMs: Long, totalMs: Long = AppSettings.HOLD_MS): Int {
-    val left = (totalMs - elapsedMs.coerceAtLeast(0)).coerceAtLeast(0)
-    return ((left + 999) / 1000).toInt()
-}
+/** Сколько делений у шкалы «Время нажатия»: по одному на каждый шаг настройки. */
+val HOLD_LEVELS: Int = ((AppSettings.HOLD_MAX_MS - AppSettings.HOLD_MIN_MS) / AppSettings.HOLD_STEP_MS).toInt() + 1
 
-/** Длительность удержания для людей: «3 сек», «2,5 сек» (десятичная запятая). */
-fun holdLabel(ms: Long): String {
-    val whole = ms / 1000
-    val tenths = (ms % 1000) / 100
-    return if (tenths == 0L) "$whole сек" else "$whole,$tenths сек"
-}
+/** Номер деления шкалы для длительности удержания: 1..[HOLD_LEVELS]. */
+fun holdLevel(ms: Long): Int =
+    (((ms - AppSettings.HOLD_MIN_MS) / AppSettings.HOLD_STEP_MS).toInt() + 1).coerceIn(1, HOLD_LEVELS)

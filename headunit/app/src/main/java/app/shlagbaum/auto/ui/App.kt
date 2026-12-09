@@ -111,7 +111,7 @@ fun App(vm: MainViewModel) {
                     onSettings = { screen = Screen.Settings },
                     holdToCall = settings.holdToCall,
                     holdMs = settings.holdMs,
-                    onHoldHint = { vm.say("Удерживайте кнопку ${holdLabel(settings.holdMs)}") },
+                    onHoldHint = { vm.say("Удерживайте кнопку") },
                 )
             }
             Screen.Settings -> SettingsScreen(

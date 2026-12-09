@@ -2,6 +2,7 @@ package app.shlagbaum.auto.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,7 +27,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.shlagbaum.auto.call.DialMethod
@@ -61,13 +61,20 @@ fun SettingsScreen(
                         Hint("Через сколько класть трубку")
                     }
                     Stepper(
-                        label = "${settings.hangupSeconds} с",
                         active = settings.autoHangup,
                         canDecrease = settings.hangupSeconds > AppSettings.MIN_SECONDS,
                         canIncrease = settings.hangupSeconds < AppSettings.MAX_SECONDS,
                         onDecrease = { onChange { it.copy(hangupSeconds = it.hangupSeconds - 1) } },
                         onIncrease = { onChange { it.copy(hangupSeconds = it.hangupSeconds + 1) } },
-                    )
+                    ) {
+                        Text(
+                            "${settings.hangupSeconds} с",
+                            color = if (settings.autoHangup) TextMain else TextMuted,
+                            fontSize = 36.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center,
+                            maxLines = 1, softWrap = false,
+                            modifier = Modifier.width(104.dp),
+                        )
+                    }
                 }
             }
             Card(Modifier.fillMaxWidth()) {
@@ -80,19 +87,21 @@ fun SettingsScreen(
             }
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.weight(1f)) {
-                    Title("Время удержания")
-                    Hint("Сколько держать кнопку до вызова")
+                    Title("Время нажатия")
+                    Hint("Как долго держать кнопку для вызова")
                 }
                 Spacer(Modifier.width(12.dp))
                 Stepper(
-                    label = holdLabel(settings.holdMs),
                     active = settings.holdToCall,
                     canDecrease = settings.holdMs > AppSettings.HOLD_MIN_MS,
                     canIncrease = settings.holdMs < AppSettings.HOLD_MAX_MS,
                     onDecrease = { onChange { it.copy(holdMs = (it.holdMs - AppSettings.HOLD_STEP_MS).coerceAtLeast(AppSettings.HOLD_MIN_MS)) } },
                     onIncrease = { onChange { it.copy(holdMs = (it.holdMs + AppSettings.HOLD_STEP_MS).coerceAtMost(AppSettings.HOLD_MAX_MS)) } },
-                    labelWidth = 168.dp,
-                )
+                    decreaseDescription = "Короче",
+                    increaseDescription = "Дольше",
+                ) {
+                    LevelBar(level = holdLevel(settings.holdMs), total = HOLD_LEVELS, active = settings.holdToCall)
+                }
             }
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Surface1).padding(20.dp),
@@ -146,26 +155,40 @@ private fun Hint(text: String) {
     Text(text, color = TextMuted, fontSize = 18.sp, lineHeight = 24.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
 }
 
-/** Крупные «−» / «+» со значением между ними; при [active] = false всё неактивно. */
+/** Крупные «−» / «+» со значением [value] между ними; при [active] = false кнопки неактивны. */
 @Composable
 private fun Stepper(
-    label: String,
     active: Boolean,
     canDecrease: Boolean,
     canIncrease: Boolean,
     onDecrease: () -> Unit,
     onIncrease: () -> Unit,
-    labelWidth: Dp = 104.dp,
+    decreaseDescription: String = "Меньше",
+    increaseDescription: String = "Больше",
+    value: @Composable () -> Unit,
 ) {
-    SquareButton(Icons.Rounded.Remove, "Меньше", onDecrease, size = 80.dp, container = Surface2, enabled = active && canDecrease)
-    Text(
-        label,
-        color = if (active) TextMain else TextMuted,
-        fontSize = 36.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center,
-        maxLines = 1, softWrap = false,
-        modifier = Modifier.width(labelWidth),
-    )
-    SquareButton(Icons.Rounded.Add, "Больше", onIncrease, size = 80.dp, container = Surface2, enabled = active && canIncrease)
+    SquareButton(Icons.Rounded.Remove, decreaseDescription, onDecrease, size = 80.dp, container = Surface2, enabled = active && canDecrease)
+    value()
+    SquareButton(Icons.Rounded.Add, increaseDescription, onIncrease, size = 80.dp, container = Surface2, enabled = active && canIncrease)
+}
+
+/** Шкала без цифр: [level] из [total] делений закрашены; при [active] = false — приглушённая. */
+@Composable
+private fun LevelBar(level: Int, total: Int, active: Boolean) {
+    val filled = if (active) Accent else TextMuted
+    Row(
+        Modifier.padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        repeat(total) { i ->
+            Box(
+                Modifier.width(16.dp).height(40.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(if (i < level) filled else Surface2),
+            )
+        }
+    }
 }
 
 /** Крупный переключатель «Вкл / Выкл». */

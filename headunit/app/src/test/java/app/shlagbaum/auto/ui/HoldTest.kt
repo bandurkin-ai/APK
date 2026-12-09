@@ -35,16 +35,6 @@ class HoldTest {
         assertTrue(holdCompleted(1000, 1000))
     }
 
-    @Test fun secondsLeftRoundUp() {
-        assertEquals(3, holdSecondsLeft(0))
-        assertEquals(3, holdSecondsLeft(-100))
-        assertEquals(2, holdSecondsLeft(1000))
-        assertEquals(2, holdSecondsLeft(1500))
-        assertEquals(1, holdSecondsLeft(2999))
-        assertEquals(0, holdSecondsLeft(total))
-        assertEquals(0, holdSecondsLeft(total + 5000))
-    }
-
     @Test fun settingsDefaultsAndRange() {
         assertEquals(AppSettings.HOLD_MS, AppSettings().holdMs)
         assertEquals(1000L, AppSettings.HOLD_MIN_MS)
@@ -55,24 +45,31 @@ class HoldTest {
         assertEquals(0L, (AppSettings.HOLD_MS - AppSettings.HOLD_MIN_MS) % AppSettings.HOLD_STEP_MS)
     }
 
-    @Test fun labelUsesDecimalComma() {
-        assertEquals("1 сек", holdLabel(1000))
-        assertEquals("2,5 сек", holdLabel(2500))
-        assertEquals("3 сек", holdLabel(3000))
-        assertEquals("5 сек", holdLabel(5000))
-        assertEquals("1,5 сек", holdLabel(1500))
+    @Test fun levelsCoverEveryStep() {
+        assertEquals(9, HOLD_LEVELS)
     }
 
-    @Test fun customDurationProgressAndSecondsLeft() {
+    @Test fun levelFromDuration() {
+        assertEquals(1, holdLevel(1000))
+        assertEquals(2, holdLevel(1500))
+        assertEquals(4, holdLevel(2500))
+        assertEquals(5, holdLevel(3000))
+        assertEquals(9, holdLevel(5000))
+        assertEquals(5, holdLevel(AppSettings.HOLD_MS))
+    }
+
+    @Test fun levelOutOfRangeIsCoerced() {
+        assertEquals(1, holdLevel(0))
+        assertEquals(1, holdLevel(500))
+        assertEquals(1, holdLevel(-3000))
+        assertEquals(9, holdLevel(5500))
+        assertEquals(9, holdLevel(60_000))
+    }
+
+    @Test fun customDurationProgress() {
         assertEquals(0.5f, holdProgress(750, 1500), 0.0001f)
         assertEquals(0.5f, holdProgress(2500, 5000), 0.0001f)
         assertFalse(holdCompleted(4999, 5000))
         assertTrue(holdCompleted(1500, 1500))
-        assertEquals(5, holdSecondsLeft(0, 5000))
-        assertEquals(3, holdSecondsLeft(0, 2500))
-        assertEquals(2, holdSecondsLeft(1000, 2500))
-        assertEquals(1, holdSecondsLeft(0, 1000))
-        assertEquals(1, holdSecondsLeft(500, 1000))
-        assertEquals(0, holdSecondsLeft(1000, 1000))
     }
 }
