@@ -46,8 +46,11 @@ class ScreenshotTest {
     }
 
     @Composable
-    private fun Main(gates: List<Gate>, editMode: Boolean = false) {
-        MainScreen(gates, editMode, onOpen = {}, onAdd = {}, onToggleEdit = {}, onSettings = {})
+    private fun Main(gates: List<Gate>, editMode: Boolean = false, previewHold: Pair<String, Float>? = null) {
+        MainScreen(
+            gates, editMode, onOpen = {}, onAdd = {}, onToggleEdit = {}, onSettings = {},
+            holdToCall = true, previewHold = previewHold,
+        )
     }
 
     @Test fun s1_main() = shot("1_main") { Main(demo) }
@@ -99,4 +102,7 @@ class ScreenshotTest {
             onTest = {}, onGrant = {}, onBack = {},
         )
     }
+
+    // Плитка «Выезд к школе» удерживается: заливка на 60 %, осталось 2 с
+    @Test fun s13_hold() = shot("13_hold") { Main(demo, previewHold = "2" to 0.6f) }
 }

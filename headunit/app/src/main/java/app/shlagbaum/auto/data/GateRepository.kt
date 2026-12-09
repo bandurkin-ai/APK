@@ -24,6 +24,7 @@ class GateRepository private constructor(private val context: Context) {
         val AUTO_HANGUP = booleanPreferencesKey("auto_hangup")
         val HANGUP_SEC = intPreferencesKey("hangup_sec")
         val METHOD = stringPreferencesKey("method")
+        val HOLD_TO_CALL = booleanPreferencesKey("hold_to_call")
     }
 
     val gates: Flow<List<Gate>> = context.dataStore.data.map { decode(it) }
@@ -33,6 +34,7 @@ class GateRepository private constructor(private val context: Context) {
             autoHangup = p[Keys.AUTO_HANGUP] ?: true,
             hangupSeconds = (p[Keys.HANGUP_SEC] ?: 8).coerceIn(AppSettings.MIN_SECONDS, AppSettings.MAX_SECONDS),
             method = p[Keys.METHOD]?.let { name -> DialMethod.entries.firstOrNull { it.name == name } } ?: DialMethod.AUTO,
+            holdToCall = p[Keys.HOLD_TO_CALL] ?: true,
         )
     }
 
@@ -58,11 +60,13 @@ class GateRepository private constructor(private val context: Context) {
                 autoHangup = p[Keys.AUTO_HANGUP] ?: true,
                 hangupSeconds = p[Keys.HANGUP_SEC] ?: 8,
                 method = p[Keys.METHOD]?.let { name -> DialMethod.entries.firstOrNull { it.name == name } } ?: DialMethod.AUTO,
+                holdToCall = p[Keys.HOLD_TO_CALL] ?: true,
             )
             val s = transform(current)
             p[Keys.AUTO_HANGUP] = s.autoHangup
             p[Keys.HANGUP_SEC] = s.hangupSeconds.coerceIn(AppSettings.MIN_SECONDS, AppSettings.MAX_SECONDS)
             p[Keys.METHOD] = s.method.name
+            p[Keys.HOLD_TO_CALL] = s.holdToCall
         }
     }
 

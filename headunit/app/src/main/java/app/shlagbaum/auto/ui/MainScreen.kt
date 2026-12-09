@@ -1,10 +1,13 @@
 package app.shlagbaum.auto.ui
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -31,18 +34,29 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -54,8 +68,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import app.shlagbaum.auto.R
+import app.shlagbaum.auto.data.AppSettings
 import app.shlagbaum.auto.data.Gate
 import app.shlagbaum.auto.data.Phone
+import kotlinx.coroutines.launch
 
 @Composable
 fun MainScreen(
@@ -65,11 +81,15 @@ fun MainScreen(
     onAdd: () -> Unit,
     onToggleEdit: () -> Unit,
     onSettings: () -> Unit,
+    holdToCall: Boolean = false,
+    onHoldHint: () -> Unit = {},
+    /** Только для скриншотов: id плитки и зафиксированная доля заливки. */
+    previewHold: Pair<String, Float>? = null,
 ) {
     Row(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Bg1, Bg0)))) {
         Rail(editMode = editMode, canEdit = gates.isNotEmpty(), onAdd = onAdd, onToggleEdit = onToggleEdit, onSettings = onSettings)
         Box(Modifier.weight(1f).fillMaxHeight().padding(start = 4.dp, top = 16.dp, end = 16.dp, bottom = 16.dp)) {
-            if (gates.isEmpty()) EmptyState(onAdd) else Tiles(gates, editMode, onOpen)
+            if (gates.isEmpty()) EmptyState(onAdd) else Tiles(gates, editMode, holdToCall, onOpen, onHoldHint, previewHold)
         }
     }
 }
@@ -141,17 +161,24 @@ private fun EmptyState(onAdd: () -> Unit) {
 }
 
 @Composable
-private fun Tiles(gates: List<Gate>, editMode: Boolean, onOpen: (Gate) -> Unit) {
+private fun Tiles(
+    gates: List<Gate>,
+    editMode: Boolean,
+    holdToCall: Boolean,
+    onOpen: (Gate) -> Unit,
+    onHoldHint: () -> Unit,
+    previewHold: Pair<String, Float>?,
+) {
     val pageList = pages(gates)
     val grid = tileGrid(gates.size)
     if (pageList.size == 1) {
-        TileGrid(pageList[0], grid, editMode, onOpen, Modifier.fillMaxSize())
+        TileGrid(pageList[0], grid, editMode, holdToCall, onOpen, onHoldHint, previewHold, Modifier.fillMaxSize())
         return
     }
     val pagerState = rememberPagerState { pageList.size }
     Column(Modifier.fillMaxSize()) {
         HorizontalPager(state = pagerState, pageSpacing = 16.dp, modifier = Modifier.weight(1f)) { page ->
-            TileGrid(pageList[page], grid, editMode, onOpen, Modifier.fillMaxSize())
+            TileGrid(pageList[page], grid, editMode, holdToCall, onOpen, onHoldHint, previewHold, Modifier.fillMaxSize())
         }
         Row(
             Modifier.fillMaxWidth().padding(top = 12.dp),
@@ -173,14 +200,31 @@ private fun Tiles(gates: List<Gate>, editMode: Boolean, onOpen: (Gate) -> Unit) 
 }
 
 @Composable
-private fun TileGrid(items: List<Gate>, grid: Grid, editMode: Boolean, onOpen: (Gate) -> Unit, modifier: Modifier = Modifier) {
+private fun TileGrid(
+    items: List<Gate>,
+    grid: Grid,
+    editMode: Boolean,
+    holdToCall: Boolean,
+    onOpen: (Gate) -> Unit,
+    onHoldHint: () -> Unit,
+    previewHold: Pair<String, Float>?,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         repeat(grid.rows) { r ->
             Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 repeat(grid.cols) { c ->
                     val gate = items.getOrNull(r * grid.cols + c)
                     if (gate != null) {
-                        GateTile(gate, editMode, onClick = { onOpen(gate) }, modifier = Modifier.weight(1f).fillMaxHeight())
+                        GateTile(
+                            gate,
+                            editMode,
+                            holdToCall = holdToCall,
+                            onClick = { onOpen(gate) },
+                            onHoldHint = onHoldHint,
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            previewHold = previewHold?.takeIf { it.first == gate.id }?.second,
+                        )
                     } else {
                         Spacer(Modifier.weight(1f))
                     }
@@ -190,14 +234,69 @@ private fun TileGrid(items: List<Gate>, grid: Grid, editMode: Boolean, onOpen: (
     }
 }
 
-/** Плитка шлагбаума: вся поверхность — одна большая кнопка. */
+/**
+ * Плитка шлагбаума: вся поверхность — одна большая кнопка.
+ * С [holdToCall] звонок идёт только после удержания [AppSettings.HOLD_MS]: плитка заливается цветом слева направо.
+ */
 @Composable
-fun GateTile(gate: Gate, editMode: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun GateTile(
+    gate: Gate,
+    editMode: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    holdToCall: Boolean = false,
+    onHoldHint: () -> Unit = {},
+    previewHold: Float? = null,
+) {
     val color = gateColor(gate.color)
     val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
+    val tapped by interaction.collectIsPressedAsState()
+    var holding by remember { mutableStateOf(false) }
+    val pressed = tapped || holding
     val scale by animateFloatAsState(if (pressed) 0.97f else 1f, label = "tile")
     val shape = RoundedCornerShape(36.dp)
+    val hold = holdToCall && !editMode
+    val fill = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val currentOnClick by rememberUpdatedState(onClick)
+    val currentOnHint by rememberUpdatedState(onHoldHint)
+    // null — не держат; иначе сколько секунд осталось
+    val holdLeft by remember(previewHold) {
+        derivedStateOf {
+            val p = previewHold ?: fill.value
+            // Пока заливка откатывается после отпускания, подсказку уже не показываем
+            if (p > 0f && (holding || previewHold != null)) holdSecondsLeft((p * AppSettings.HOLD_MS).toLong()).coerceAtLeast(1) else null
+        }
+    }
+    val action = if (hold) {
+        // detectTapGestures: свайп пейджера или уход пальца за плитку отменяет жест — tryAwaitRelease() вернёт false.
+        Modifier.pointerInput(Unit) {
+            detectTapGestures(onPress = {
+                holding = true
+                var fired = false
+                val job = scope.launch {
+                    val start = withFrameMillis { it }
+                    var elapsed = 0L
+                    while (!holdCompleted(elapsed)) {
+                        fill.snapTo(holdProgress(elapsed))
+                        elapsed = withFrameMillis { it } - start
+                    }
+                    fired = true
+                    fill.snapTo(0f)
+                    currentOnClick()
+                }
+                try {
+                    if (tryAwaitRelease() && !fired) currentOnHint()
+                } finally {
+                    holding = false
+                    job.cancel()
+                    if (!fired) scope.launch { fill.animateTo(0f, tween(200)) }
+                }
+            })
+        }
+    } else {
+        Modifier.clickable(interactionSource = interaction, indication = LocalIndication.current, onClick = onClick)
+    }
     BoxWithConstraints(
         modifier
             .graphicsLayer {
@@ -206,8 +305,12 @@ fun GateTile(gate: Gate, editMode: Boolean, onClick: () -> Unit, modifier: Modif
             }
             .clip(shape)
             .background(Brush.linearGradient(listOf(lerp(Surface2, color, 0.36f), lerp(Surface1, color, 0.08f))))
+            .drawBehind {
+                val p = previewHold ?: fill.value
+                if (p > 0f) drawRect(color.copy(alpha = 0.85f), size = Size(size.width * p, size.height))
+            }
             .border(2.dp, color.copy(alpha = if (pressed) 0.95f else 0.45f), shape)
-            .clickable(interactionSource = interaction, indication = LocalIndication.current, onClick = onClick),
+            .then(action),
     ) {
         val unit = min(maxHeight, maxWidth * 0.6f)
         val iconBox = (unit * 0.40f).coerceIn(64.dp, 210.dp)
@@ -223,7 +326,8 @@ fun GateTile(gate: Gate, editMode: Boolean, onClick: () -> Unit, modifier: Modif
                 }
                 Spacer(Modifier.weight(1f))
                 Box(
-                    Modifier.size(iconBox * 0.52f).clip(CircleShape).background(if (editMode) TextMain else color.copy(alpha = 0.16f)),
+                    Modifier.size(iconBox * 0.52f).clip(CircleShape)
+                        .background(if (editMode || holdLeft != null) TextMain else color.copy(alpha = 0.16f)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -235,6 +339,9 @@ fun GateTile(gate: Gate, editMode: Boolean, onClick: () -> Unit, modifier: Modif
                 }
             }
             Spacer(Modifier.weight(1f))
+            // Тень держит белый текст читаемым и на тёмном фоне, и на яркой заливке
+            val base = LocalTextStyle.current
+            val textStyle = if (holdLeft != null) base.copy(shadow = Shadow(Bg0.copy(alpha = 0.7f), blurRadius = 8f)) else base
             Text(
                 gate.name,
                 color = TextMain,
@@ -243,14 +350,21 @@ fun GateTile(gate: Gate, editMode: Boolean, onClick: () -> Unit, modifier: Modif
                 fontWeight = FontWeight.ExtraBold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
+                style = textStyle,
             )
+            val left = holdLeft
             Text(
-                if (editMode) "Нажмите, чтобы изменить" else Phone.format(gate.phone),
-                color = TextMuted,
+                when {
+                    editMode -> "Нажмите, чтобы изменить"
+                    left != null -> "Держите… $left"
+                    else -> Phone.format(gate.phone)
+                },
+                color = if (left != null) TextMain else TextMuted,
                 fontSize = phoneSp,
-                fontWeight = FontWeight.Medium,
+                fontWeight = if (left != null) FontWeight.Bold else FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                style = textStyle,
             )
         }
     }

@@ -79,6 +79,14 @@ fun SettingsScreen(
                     )
                 }
             }
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.weight(1f)) {
+                    Title("Защита от случайного нажатия")
+                    Hint("Вызов после удержания кнопки 3 секунды")
+                }
+                Spacer(Modifier.width(12.dp))
+                Toggle(settings.holdToCall) { on -> onChange { it.copy(holdToCall = on) } }
+            }
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Surface1).padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
