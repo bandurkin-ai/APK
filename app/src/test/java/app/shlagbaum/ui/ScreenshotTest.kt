@@ -53,6 +53,11 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.Shadows.shadowOf
+import android.Manifest
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.text.style.TextAlign
 import java.io.File
 
 /** Скриншоты для описания приложения. Пишутся в app/build/screenshots. */
@@ -165,7 +170,13 @@ class ScreenshotTest {
         WithSheet { AddSheet(onDismiss = {}, onManual = {}, onScan = {}, onPaste = {}) }
     }
 
-    @Test fun s6_settings() = shot("6_settings") {
+    @Test fun s6_settings() {
+        // В магазине показываем настроенное приложение: разрешение на сброс звонка уже выдано.
+        shadowOf(rule.activity.application).grantPermissions(Manifest.permission.ANSWER_PHONE_CALLS)
+        settingsShot()
+    }
+
+    private fun settingsShot() = shot("6_settings") {
         WithSheet {
             SettingsSheet(
                 settings = AppSettings(autoHangup = true, hangupSeconds = 6, defaultSim = 0),
@@ -177,7 +188,10 @@ class ScreenshotTest {
         }
     }
 
-    @Test fun s7_widget() = shot("7_widget") {
+    @Test fun s7_widget() = shot("7_widget") { WidgetScreen() }
+
+    @Composable
+    private fun WidgetScreen() {
         Box(
             Modifier
                 .fillMaxSize()
@@ -188,6 +202,29 @@ class ScreenshotTest {
                 Text("Понедельник, 8 декабря", color = Color.White.copy(alpha = 0.85f), fontSize = 16.sp)
                 Spacer(Modifier.height(40.dp))
                 WidgetMock(demo.take(3), Modifier.padding(horizontal = 20.dp))
+            }
+        }
+    }
+
+    /** Нажатие на виджет или ярлык: экран подтверждения удержанием (как в CallActivity). */
+    @Test fun s8_widget_hold() = shot("8_widget_hold") {
+        Box(Modifier.fillMaxSize()) {
+            WidgetScreen()
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)), contentAlignment = Alignment.Center) {
+                Column(
+                    Modifier.fillMaxWidth().padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Text("Удерживайте карточку", style = MaterialTheme.typography.titleLarge, color = TextMain, textAlign = TextAlign.Center)
+                    val g = demo[1]
+                    GateCardBody(
+                        name = g.name, phone = g.phone, icon = g.icon, colorIndex = g.color, sim = g.sim,
+                        fill = { 0.62f },
+                        modifier = Modifier.clip(CardShape),
+                    )
+                    TextButton(onClick = {}) { Text("Отмена", color = TextMuted) }
+                }
             }
         }
     }
