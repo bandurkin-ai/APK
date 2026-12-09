@@ -44,6 +44,7 @@ import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.SimCard
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -434,6 +435,16 @@ fun SettingsSheet(
             IconTitle(Icons.Rounded.SimCard, "SIM-карта по умолчанию", "Для шлагбаумов, где SIM не выбрана отдельно")
             Spacer(Modifier.height(10.dp))
             SimPicker(selected = settings.defaultSim, noneLabel = "Как в системе") { slot -> onChange { it.copy(defaultSim = slot) } }
+        }
+        Spacer(Modifier.height(12.dp))
+
+        SettingsCard {
+            SwitchRow(
+                icon = Icons.Rounded.TouchApp,
+                title = "Открывать удержанием",
+                subtitle = "Звонок — после 3 секунд удержания карточки. Защита от случайного нажатия",
+                checked = settings.holdToCall,
+            ) { on -> onChange { it.copy(holdToCall = on) } }
         }
         Spacer(Modifier.height(12.dp))
 

@@ -65,6 +65,16 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.sp
 import app.shlagbaum.data.Gate
 import app.shlagbaum.data.Phone
@@ -72,12 +82,12 @@ import app.shlagbaum.data.Phone
 val CardShape = RoundedCornerShape(28.dp)
 
 @Composable
-fun Header(onSettings: () -> Unit) {
+fun Header(onSettings: () -> Unit, holdToCall: Boolean = false) {
     Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text("Шлагбаумы", style = MaterialTheme.typography.displaySmall, color = TextMain)
             Spacer(Modifier.height(4.dp))
-            Text("Нажмите на карточку — и проезжайте", style = MaterialTheme.typography.bodyLarge, color = TextMuted)
+            Text(if (holdToCall) "Удерживайте карточку 3 секунды" else "Нажмите на карточку — и проезжайте", style = MaterialTheme.typography.bodyLarge, color = TextMuted)
         }
         FilledTonalIconButton(
             onClick = onSettings,
@@ -96,9 +106,12 @@ fun GateCardBody(
     colorIndex: Int,
     modifier: Modifier = Modifier,
     sim: Int = -1,
+    fill: () -> Float = { 0f },
+    subtitle: String? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val color = gateColor(colorIndex)
+    val fillBrightColor = lerp(color, Color.White, 0.18f)
     Row(
         modifier
             .fillMaxWidth()
@@ -110,6 +123,21 @@ fun GateCardBody(
                     end = Offset(900f, 500f),
                 ),
             )
+            // Заливка при удержании: ярким цветом слева направо.
+            .drawBehind {
+                val f = fill().coerceIn(0f, 1f)
+                if (f > 0f) {
+                    val w = size.width * f
+                    drawRect(
+                        brush = Brush.horizontalGradient(
+                            listOf(color.copy(alpha = 0.55f), fillBrightColor.copy(alpha = 0.9f)),
+                            startX = 0f,
+                            endX = w.coerceAtLeast(1f),
+                        ),
+                        size = Size(w, size.height),
+                    )
+                }
+            }
             .border(1.dp, color.copy(alpha = 0.30f), CardShape)
             .padding(start = 16.dp, top = 18.dp, bottom = 18.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -143,7 +171,7 @@ fun GateCardBody(
             Text(name, style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 24.sp), color = TextMain, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(2.dp))
             Text(
-                (if (phone.isBlank()) "Номер не указан" else Phone.format(phone)),
+                subtitle ?: (if (phone.isBlank()) "Номер не указан" else Phone.format(phone)),
                 style = MaterialTheme.typography.bodyMedium,
                 color = TextMuted,
                 maxLines = 1,
@@ -165,8 +193,16 @@ fun GateCard(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
     dragging: Boolean = false,
+    holdToCall: Boolean = false,
+    onHoldHint: () -> Unit = {},
 ) {
     val interaction = remember { MutableInteractionSource() }
+    val scope = rememberCoroutineScope()
+    val progress = remember { Animatable(0f) }
+    val holding by remember { derivedStateOf { progress.value > 0.001f } }
+    val full by remember { derivedStateOf { progress.value >= 1f } }
+    val currentOnOpen by rememberUpdatedState(onOpen)
+    val currentOnHint by rememberUpdatedState(onHoldHint)
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (dragging) 1.03f else if (pressed) 0.965f else 1f, label = "press")
     val lift by animateFloatAsState(if (dragging) 16f else 0f, label = "lift")
@@ -188,13 +224,33 @@ fun GateCard(
             icon = gate.icon,
             colorIndex = gate.color,
             sim = gate.sim,
+            fill = { progress.value },
+            subtitle = when {
+                !holdToCall || !holding -> null
+                full -> "Звоним…"
+                else -> "Удерживайте…"
+            },
             modifier = Modifier
                 .clip(CardShape)
-                .combinedClickable(
-                    interactionSource = interaction,
-                    indication = ripple(color = color),
-                    onClickLabel = "Открыть",
-                    onClick = onOpen,
+                .then(
+                    if (holdToCall) {
+                        Modifier
+                            .holdToCall(
+                                progress = progress,
+                                scope = scope,
+                                onStart = {},
+                                onFire = { currentOnOpen() },
+                                onTooShort = { currentOnHint() },
+                            )
+                            .semantics { onClick(label = "Открыть") { currentOnOpen(); true } }
+                    } else {
+                        Modifier.combinedClickable(
+                            interactionSource = interaction,
+                            indication = ripple(color = color),
+                            onClickLabel = "Открыть",
+                            onClick = onOpen,
+                        )
+                    },
                 ),
             trailing = {
                 Icon(

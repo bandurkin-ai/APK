@@ -29,6 +29,8 @@ data class AppSettings(
     /** SIM по умолчанию: -1 — как в системе, 0 — SIM 1, 1 — SIM 2. */
     val defaultSim: Int = -1,
     val haptics: Boolean = true,
+    /** Звонить только после удержания карточки 3 секунды (защита от случайного нажатия). */
+    val holdToCall: Boolean = true,
 )
 
 object Phone {

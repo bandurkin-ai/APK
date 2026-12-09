@@ -202,8 +202,10 @@ fun MainScreen(vm: MainViewModel) {
                 onPin = { if (!Shortcuts.pin(context, it)) message("Лаунчер не поддерживает ярлыки") },
                 onDelete = ::deleteGate,
                 onReorder = { vm.reorder(it) },
+                holdToCall = settings.holdToCall,
+                onHoldHint = { message("Удерживайте карточку 3 секунды, чтобы позвонить") },
                 header = {
-                    item(key = "header") { Header(onSettings = { showSettings = true }) }
+                    item(key = "header") { Header(onSettings = { showSettings = true }, holdToCall = settings.holdToCall) }
                     if (gatesOrNull != null && savedGates.isEmpty()) {
                         item(key = "empty") { EmptyState(onManual = ::newGate, onScan = ::scanQr, onPaste = ::pasteLink) }
                     }
@@ -211,7 +213,13 @@ fun MainScreen(vm: MainViewModel) {
                 footer = {
                     if (gates.isNotEmpty()) {
                         item(key = "tip") {
-                            TipCard("Чтобы поменять порядок, зажмите карточку и перетащите. Виджет «Шлагбаумы» на рабочем столе открывает, не заходя в приложение.")
+                            TipCard(
+                                if (settings.holdToCall) {
+                                    "Чтобы открыть, удерживайте карточку 3 секунды. Порядок меняется перетаскиванием за ⋮⋮."
+                                } else {
+                                    "Чтобы поменять порядок, зажмите карточку и перетащите. Виджет «Шлагбаумы» на рабочем столе открывает, не заходя в приложение."
+                                },
+                            )
                         }
                     }
                 },

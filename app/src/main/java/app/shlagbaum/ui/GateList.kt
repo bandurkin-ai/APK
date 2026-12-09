@@ -33,6 +33,8 @@ fun GateList(
     onPin: (Gate) -> Unit,
     onDelete: (Gate) -> Unit,
     onReorder: (List<String>) -> Unit,
+    holdToCall: Boolean = false,
+    onHoldHint: () -> Unit = {},
     header: LazyListScope.() -> Unit = {},
     footer: LazyListScope.() -> Unit = {},
 ) {
@@ -41,6 +43,7 @@ fun GateList(
     val listState = rememberLazyListState()
     val reorder = remember { ReorderState(listState) }
     val currentOnReorder by rememberUpdatedState(onReorder)
+    val currentHold by rememberUpdatedState(holdToCall)
 
     reorder.canMoveTo = { key -> local.any { it.id == key } }
     reorder.onStart = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
@@ -68,7 +71,7 @@ fun GateList(
         items(shown, key = { it.id }) { gate ->
             val dragging = reorder.draggingKey == gate.id
             // Ручка ⋮⋮ (28dp) стоит перед кнопкой меню (48dp) и отступом (4dp) справа; зону берём с запасом.
-            val gesture = remember(gate.id) { Modifier.reorderDrag(reorder, gate.id, 50f..92f) }
+            val gesture = remember(gate.id) { Modifier.reorderDrag(reorder, gate.id, 50f..92f, longPressEnabled = { !currentHold }) }
             GateCard(
                 gate = gate,
                 canPin = canPin,
@@ -78,6 +81,8 @@ fun GateList(
                 onPin = { onPin(gate) },
                 onDelete = { onDelete(gate) },
                 dragging = dragging,
+                holdToCall = holdToCall,
+                onHoldHint = onHoldHint,
                 modifier = (if (dragging) Modifier.zIndex(1f) else Modifier.animateItem())
                     .then(gesture)
                     .graphicsLayer { translationY = if (reorder.draggingKey == gate.id) reorder.offset else 0f },

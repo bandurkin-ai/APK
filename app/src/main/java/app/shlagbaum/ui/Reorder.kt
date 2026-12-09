@@ -75,11 +75,16 @@ private class DragTracker {
 
 /**
  * Жест перетаскивания карточки: сразу — если палец лёг на «ручку» ⋮⋮,
- * иначе — после долгого нажатия. Ставится на всю карточку (вне её сдвигающегося слоя),
+ * иначе — после долгого нажатия (если [longPressEnabled]). Ставится на всю карточку (вне её сдвигающегося слоя),
  * позиция пальца считается в координатах экрана.
  * [handleFromEnd] — диапазон ручки, отсчитанный от правого края карточки.
  */
-fun Modifier.reorderDrag(state: ReorderState, key: Any, handleFromEnd: ClosedFloatingPointRange<Float>): Modifier {
+fun Modifier.reorderDrag(
+    state: ReorderState,
+    key: Any,
+    handleFromEnd: ClosedFloatingPointRange<Float>,
+    longPressEnabled: () -> Boolean = { true },
+): Modifier {
     val t = DragTracker()
     return onGloballyPositioned { t.coords = it }.pointerInput(state, key) {
         awaitEachGesture {
@@ -87,8 +92,11 @@ fun Modifier.reorderDrag(state: ReorderState, key: Any, handleFromEnd: ClosedFlo
             val fromEnd = (size.width - down.position.x).toDp().value
             val start: PointerInputChange? = if (fromEnd in handleFromEnd) {
                 awaitTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
-            } else {
+            } else if (longPressEnabled()) {
                 awaitLongPressOrCancellation(down.id)
+            } else {
+                // Долгое нажатие занято звонком по удержанию: двигаем только за ручку.
+                null
             }
             if (start != null) {
                 t.lastY = t.rootY(start.position)

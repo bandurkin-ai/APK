@@ -35,6 +35,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -68,7 +70,7 @@ class ScreenshotTest {
     )
     private val sims = listOf(SimOption(0, "SIM 1 · МТС", null), SimOption(1, "SIM 2 · Билайн", null))
 
-    private fun shot(name: String, settleMs: Long = 2500, content: @Composable () -> Unit) {
+    private fun shot(name: String, settleMs: Long = 2500, action: () -> Unit = {}, content: @Composable () -> Unit) {
         rule.mainClock.autoAdvance = false
         rule.setContent {
             CompositionLocalProvider(LocalInlineSheets provides true, LocalPreviewSims provides sims) {
@@ -76,6 +78,7 @@ class ScreenshotTest {
             }
         }
         rule.mainClock.advanceTimeBy(settleMs)
+        action()
         rule.waitForIdle()
         val view = rule.activity.window.decorView
         val bmp = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
@@ -106,8 +109,9 @@ class ScreenshotTest {
                 contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 110.dp),
                 canPin = true,
                 onOpen = {}, onEdit = {}, onShare = {}, onPin = {}, onDelete = {}, onReorder = {},
-                header = { item { Header(onSettings = {}) } },
-                footer = { item { TipCard("Чтобы поменять порядок, зажмите карточку и перетащите.") } },
+                holdToCall = true,
+                header = { item { Header(onSettings = {}, holdToCall = true) } },
+                footer = { item { TipCard("Чтобы открыть, удерживайте карточку 3 секунды. Порядок меняется перетаскиванием за ⋮⋮.") } },
             )
             if (withFab) {
                 ExtendedFloatingActionButton(
@@ -133,6 +137,14 @@ class ScreenshotTest {
     }
 
     @Test fun s1_main() = shot("1_main") { Main() }
+
+    @Test fun s1b_hold() = shot(
+        "1b_hold",
+        action = {
+            rule.onNodeWithText("Въезд с Лесной").performTouchInput { down(center) }
+            rule.mainClock.advanceTimeBy(1900)
+        },
+    ) { Main() }
 
     @Test fun s2_opened() = shot("2_opened", settleMs = 2400) {
         Box(Modifier.fillMaxSize()) {
