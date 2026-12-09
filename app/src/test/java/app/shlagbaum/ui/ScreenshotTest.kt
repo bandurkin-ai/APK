@@ -210,7 +210,7 @@ class ScreenshotTest {
     @Test fun s8_widget_hold() = shot("8_widget_hold") {
         Box(Modifier.fillMaxSize()) {
             WidgetScreen()
-            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.9f)), contentAlignment = Alignment.Center) {
                 Column(
                     Modifier.fillMaxWidth().padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
