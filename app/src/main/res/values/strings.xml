@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Шлагбаум</string>
-    <string name="widget_name">Шлагбаумы</string>
+    <string name="app_name">Шлагбаум +</string>
+    <string name="widget_name">Шлагбаум +</string>
     <string name="widget_description">Открывайте шлагбаумы одним касанием</string>
 </resources>

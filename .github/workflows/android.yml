@@ -68,7 +68,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name == 'main' && 'latest' || 'preview' }}
-          name: ${{ github.ref_name == 'main' && 'Шлагбаум — последняя версия' || 'Шлагбаум — тестовая сборка' }}
+          name: ${{ github.ref_name == 'main' && 'Шлагбаум + — последняя версия' || 'Шлагбаум + — тестовая сборка' }}
           prerelease: ${{ github.ref_name != 'main' }}
           target_commitish: ${{ github.sha }}
           body: |

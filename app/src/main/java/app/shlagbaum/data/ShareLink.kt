@@ -19,7 +19,7 @@ object ShareLink {
     fun shareText(gates: List<Gate>): String = buildString {
         append(if (gates.size == 1) "Открывайте шлагбаум с телефона 📲\n\n" else "Открывайте шлагбаумы с телефона 📲\n\n")
         gates.forEach { append("• ${it.name}: ${Phone.format(it.phone)}\n") }
-        append("\nДобавить в приложение «Шлагбаум» одним касанием:\n")
+        append("\nДобавить в приложение «Шлагбаум +» одним касанием:\n")
         append(build(gates))
         append("\n\nВаш номер должен быть в списке разрешённых у шлагбаума.")
     }
