@@ -19,7 +19,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "app.shlagbaum"
+        applicationId = "com.aeromike.shlagbaum"
         minSdk = 26
         targetSdk = 35
         versionCode = buildNumber
